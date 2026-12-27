@@ -116,17 +116,18 @@
   .info strong { display: block; font-weight: 700; overflow-wrap: break-word; }
   .info span { display: block; white-space: nowrap; margin-top: 3px; font-size: 13px; color: #44494f; }
 
-  #ansicht {   /* Umschalter Fahrplan / Live */
-    width: 72px; height: 50px; padding: 3px; display: grid; gap: 2px; cursor: pointer;
-    background: #fff; border: 0; border-radius: 6px; box-shadow: 0 1px 6px rgba(0, 0, 0, .25); touch-action: manipulation;
+  #ansicht {   /* Umschalter Fahrplan / Live / GPS */
+    box-sizing: border-box; height: 50px; padding: 3px; display: flex; gap: 2px;
+    background: #fff; border-radius: 6px; box-shadow: 0 1px 6px rgba(0, 0, 0, .25);
   }
-  #ansicht b {
-    display: flex; align-items: center; justify-content: center; border-radius: 4px;
-    font: 600 12px/1 system-ui, sans-serif; color: #5c6168;
+  #ansicht button {
+    padding: 0 8px; border: 0; border-radius: 4px; background: none; color: #5c6168; cursor: pointer; touch-action: manipulation;
+    font: 600 13px/1 system-ui, sans-serif;
   }
-  #ansicht[aria-checked='false'] b:first-child { background: #666b72; color: #fff; }
-  #ansicht[aria-checked='true'] b:last-child { background: #1a7f37; color: #fff; }
-  #ansicht:focus-visible { outline: 3px solid #4a90d9; }
+  #ansicht [aria-checked='true'] { background: #1a7f37; color: #fff; }
+  #ansicht [data-ansicht='fahrplan'][aria-checked='true'] { background: #666b72; }
+  #ansicht button:focus-visible { outline: 3px solid #4a90d9; }
+  @media (max-width: 380px) { #ansicht button { padding: 0 6px; font-size: 12px; } }
 
   @media (max-width: 480px) {   /* mehr Platz für die Titelzeile */
     #kopfleiste { gap: 5px; }
@@ -134,7 +135,7 @@
     #vollbild { width: 38px; }
   }
 
-  #fussleiste {   /* Filter-Button und Umschalter Fahrplan/Live */
+  #fussleiste {   /* Filter-Button und Umschalter Fahrplan/Live/GPS */
     position: fixed; z-index: 2; display: flex; gap: 6px;
     left: calc(env(safe-area-inset-left) + 10px); bottom: calc(env(safe-area-inset-bottom) + 10px);
   }
@@ -338,7 +339,11 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h17l-6.5 8v6.5l-4 2v-8.500z"/></svg>
     <span id="filter-anzahl">0 von 0</span>
   </button>
-  <button type="button" id="ansicht" role="switch" aria-checked="false" aria-label="GPS-Positionen anzeigen"><b>Fahrplan</b><b>GPS</b></button>
+  <div id="ansicht" role="radiogroup" aria-label="Position der Busse">
+    <button type="button" role="radio" data-ansicht="fahrplan" aria-checked="true">Fahrplan</button>
+    <button type="button" role="radio" data-ansicht="live" aria-checked="false" tabindex="-1">Live</button>
+    <button type="button" role="radio" data-ansicht="gps" aria-checked="false" tabindex="-1">GPS</button>
+  </div>
 </div>
 <dialog id="filter" aria-label="Busse filtern" tabindex="-1">
   <header>

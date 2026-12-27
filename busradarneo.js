@@ -14,7 +14,7 @@ const CONFIG = {
   liveGleiten: 10,         // Sekunden, in denen der rote Punkt zur neuen Position wandert
   verspaetungAb: 100,      // Meter Abstand, ab denen das Popup die Verspätung nennt
   nichtImFilter: ['7'],    // Linien, die der Filter nicht anbietet
-  umschaltDauer: 800,      // Millisekunden Bewegung beim Wechsel Fahrplan/Live
+  umschaltDauer: 800,      // Millisekunden Bewegung beim Wechsel Fahrplan/Live/GPS
   abweichungAb: 100,       // Meter Abstand, ab denen roter Punkt und Linie erscheinen
   liveMaxAlter: 180,       // Sekunden, danach gilt eine Position als veraltet
   planUrl: 'fahrplandaten.json',    // Fahrplandaten, liegt neben dieser Datei
@@ -1362,30 +1362,65 @@ function verspaetung(sekunden) {
   return sekunden > 0 ? `Verspätung: ${minuten} min` : `Abweichung: ${minuten} min vor Plan`;
 }
 
-// Umschalter: liveAnteil 0 = Fahrplanpunkt, 1 = Live-Position, dazwischen laeuft die Animation
-let liveAnsicht = false, liveAnteil = 0, umschaltBild = 0;
+// Ansichten der gruenen Marker:
+//   fahrplan: planmaessige Position ohne Verspaetung
+//   live:     planmaessige Position um die gemeldete Verspaetung verschoben (laeuft zwischen den Abfragen weiter)
+//   gps:      zuletzt gemeldete Position
+// Ohne passende Fahrt im Fahrplan gilt immer die gemeldete Position
+let ansicht = 'fahrplan', umschaltAnteil = 1, umschaltBild = 0;
 const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+const meterZwischen = (a, b) => Math.hypot((a[0] - b[0]) * 68600, (a[1] - b[1]) * 111250);
 function setzeMarker(l) {
-  l.hier = l.soll ? [l.soll[0] + liveAnteil * (l.live[0] - l.soll[0]), l.soll[1] + liveAnteil * (l.live[1] - l.soll[1])] : l.live;
+  const ziel = ansicht === 'gps' || !l.soll ? l.live : ansicht === 'live' ? l.prognose : l.soll;
+  const a = l.abOrt && umschaltAnteil < 1 ? l.abOrt : null;   // waehrend des Umschaltens von dort unterwegs
+  l.hier = a ? [a[0] + umschaltAnteil * (ziel[0] - a[0]), a[1] + umschaltAnteil * (ziel[1] - a[1])] : ziel;
   l.marker.setLngLat(l.hier);
 }
-document.getElementById('ansicht').addEventListener('click', (e) => {
-  liveAnsicht = !liveAnsicht;
-  e.currentTarget.setAttribute('aria-checked', liveAnsicht);
+const ansichtTasten = [...document.querySelectorAll('#ansicht button')];
+function waehleAnsicht(neu) {
+  if (neu === ansicht) return;
+  ansicht = neu;
+  for (const t of ansichtTasten) {
+    t.setAttribute('aria-checked', t.dataset.ansicht === neu);
+    t.tabIndex = t.dataset.ansicht === neu ? 0 : -1;
+  }
   cancelAnimationFrame(umschaltBild);
-  const von = liveAnteil, nach = liveAnsicht ? 1 : 0;   // auch mitten in der Bewegung umkehrbar
+  liveMarker.forEach((l) => { l.abOrt = l.hier; });   // auch mitten in einer Bewegung ohne Sprung
   const dauer = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : CONFIG.umschaltDauer;
   let beginn = null;
   const bild = (zeit) => {
     beginn ??= zeit;
     const t = dauer ? Math.min(1, (zeit - beginn) / dauer) : 1;
-    liveAnteil = t < 1 ? von + (nach - von) * easeInOut(t) : nach;
+    umschaltAnteil = easeInOut(t);
     liveMarker.forEach(setzeMarker);
     zeichneAuswahl();
     if (t < 1) umschaltBild = requestAnimationFrame(bild);
   };
+  umschaltAnteil = 0;
   umschaltBild = requestAnimationFrame(bild);
+}
+ansichtTasten.forEach((taste, i) => {
+  taste.addEventListener('click', () => waehleAnsicht(taste.dataset.ansicht));
+  taste.addEventListener('keydown', (e) => {
+    const schritt = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!schritt) return;
+    const neu = ansichtTasten[(i + schritt + ansichtTasten.length) % ansichtTasten.length];
+    waehleAnsicht(neu.dataset.ansicht);
+    neu.focus();
+  });
 });
+
+// Planmaessige Position, um die Verspaetung versetzt. Neue Verspaetungswerte gehen gleitend ein.
+function prognose(l, m, jetzt) {
+  if (l.fahrt !== m.fahrt) { l.fahrt = m.fahrt; l.delayVon = l.delayNach = m.delay; l.delayAb = jetzt; }
+  const u = Math.min(1, (jetzt - l.delayAb) / (CONFIG.liveGleiten * 1000));
+  const delay = isFinite(l.delayVon) ? l.delayVon + u * (l.delayNach - l.delayVon) : l.delayNach;
+  if (isFinite(m.delay) && m.delay !== l.delayNach) { l.delayVon = delay; l.delayNach = m.delay; l.delayAb = jetzt; }
+  if (!isFinite(delay)) return l.soll;
+  const abfahrt = m.fahrt.basis + m.fahrt.zeiten[0] * 1000;
+  // vor der Abfahrt melden wartende Busse negative Werte: Sie bleiben an der Starthaltestelle
+  return position(m.fahrt, jetzt < abfahrt ? Math.min(abfahrt, jetzt - delay * 1000) : jetzt - delay * 1000, true);
+}
 
 const liveMarker = new Map();
 function zeichneLive() {
@@ -1424,9 +1459,9 @@ function zeichneLive() {
       l.von = weit ? m.ort : hier; l.nach = m.ort; l.ab = jetzt;
       l.live = l.von;
     } else l.live = hier;
-    // Ansicht Fahrplan: Marker am Fahrplanpunkt (ohne passende Fahrt an der Live-Position); Ansicht Live: an der Live-Position
     l.soll = m.fahrt ? position(m.fahrt, jetzt, true) : null;
-    l.abstand = l.soll ? Math.hypot((l.soll[0] - l.live[0]) * 68600, (l.soll[1] - l.live[1]) * 111250) : 0;   // Meter
+    l.prognose = m.fahrt ? prognose(l, m, jetzt) : null;
+    l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
     const zeilen = [wagen ? `Wagennummer: ${wagen}` : `Fahrzeug-ID: ${id}`];
     if (l.abstand > CONFIG.verspaetungAb && isFinite(m.delay)) zeilen.push(verspaetung(m.delay));
@@ -1436,11 +1471,11 @@ function zeichneLive() {
   zeichneAuswahl();
 }
 
-// Ausgewählter Bus: roter Punkt an der Live-Position, gestrichelte Linie zum Fahrplanpunkt
+// Ausgewählter Bus: roter Punkt an der GPS-Position, gestrichelte Linie zum Marker (in der Ansicht GPS weder noch)
 let ausgewaehlt = null, livePunkt = null, stilBereit = false;
 function zeichneAuswahl() {
   const l = liveMarker.get(ausgewaehlt);
-  const abstand = l && !liveAnsicht ? l.abstand : 0;   // in der Ansicht Live weder Punkt noch Linie
+  const abstand = !l || !l.soll || ansicht === 'gps' ? 0 : ansicht === 'live' ? meterZwischen(l.prognose, l.live) : l.abstand;
   const zeigen = abstand > CONFIG.abweichungAb;
   if (zeigen) {
     if (!livePunkt) {
