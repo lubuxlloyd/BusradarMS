@@ -9,7 +9,7 @@ name: Veröffentlichen
 on:
   push:
     branches: [main]
-    paths: [busradarneo.html, fahrplandaten.json]
+    paths: [busradarneo.html, busradarneo.js, fahrplandaten.json]
   workflow_dispatch:   # auch von Hand startbar
 
 permissions:
@@ -29,6 +29,12 @@ jobs:
         run: |
           python3 -m json.tool fahrplandaten.json > /dev/null
           tail -c 20 busradarneo.html | grep -q '</html>'
+          node --check busradarneo.js
+
+      - name: Fassung eintragen   # neue Adresse je Fassung, damit kein Browser ein altes Programm benutzt
+        run: |
+          sed -i "s/busradarneo\.js?v=[^\"]*/busradarneo.js?v=${GITHUB_SHA::10}/" busradarneo.html
+          grep -q "busradarneo.js?v=${GITHUB_SHA::10}" busradarneo.html
 
       - name: Per SFTP übertragen
         env:
@@ -58,7 +64,7 @@ jobs:
           # Erst unter anderem Namen hochladen, dann austauschen: So ist nie eine halbe Datei online
           {
             printf 'cd "%s"\n' "$ORDNER"
-            for datei in fahrplandaten.json busradarneo.html; do
+            for datei in fahrplandaten.json busradarneo.js busradarneo.html; do
               printf 'put %s %s.neu\n-rm %s\nrename %s.neu %s\n' "$datei" "$datei" "$datei" "$datei" "$datei"
             done
           } > befehle.txt
