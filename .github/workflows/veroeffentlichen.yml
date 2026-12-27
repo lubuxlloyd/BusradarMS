@@ -52,7 +52,9 @@ jobs:
             exit 1
           fi
           command -v sshpass > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq sshpass; }
-          printf '%s\n' "$KNOWN_HOSTS" > known_hosts
+          # Im Secret genügt "ssh-ed25519 AAAA...", die Serveradresse wird hier ergänzt
+          if [ "$PORT" = 22 ]; then ziel="$HOST"; else ziel="[$HOST]:$PORT"; fi
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' | sed -E "s#^[[:space:]]*(ssh-|ecdsa-)#$ziel \1#" > known_hosts
           # Erst unter anderem Namen hochladen, dann austauschen: So ist nie eine halbe Datei online
           {
             printf 'cd "%s"\n' "$ORDNER"
