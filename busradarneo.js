@@ -11,6 +11,7 @@ const CONFIG = {
   liveUrl: 'https://rest.busradar.conterra.de/prod/fahrzeuge',
   liveSocket: 'wss://websocket.busradar.conterra.de',   // Ersatz, falls liveUrl nicht erreichbar ist
   liveTakt: 30,            // Sekunden zwischen zwei Abfragen
+  liveMaxVerspaetung: 300, // Sekunden: mehr Verspätung rechnet die Ansicht Live nicht ein
   liveGleiten: 10,         // Sekunden, in denen der rote Punkt zur neuen Position wandert
   verspaetungAb: 100,      // Meter Abstand, ab denen das Popup die Verspätung nennt
   nichtImFilter: ['7'],    // Linien, die der Filter nicht anbietet
@@ -1412,10 +1413,11 @@ ansichtTasten.forEach((taste, i) => {
 
 // Planmaessige Position, um die Verspaetung versetzt. Neue Verspaetungswerte gehen gleitend ein.
 function prognose(l, m, jetzt) {
-  if (l.fahrt !== m.fahrt) { l.fahrt = m.fahrt; l.delayVon = l.delayNach = m.delay; l.delayAb = jetzt; }
+  const gemeldet = Math.min(m.delay, CONFIG.liveMaxVerspaetung);   // hoehere Werte zaehlen nur bis zur Obergrenze
+  if (l.fahrt !== m.fahrt) { l.fahrt = m.fahrt; l.delayVon = l.delayNach = gemeldet; l.delayAb = jetzt; }
   const u = Math.min(1, (jetzt - l.delayAb) / (CONFIG.liveGleiten * 1000));
   const delay = isFinite(l.delayVon) ? l.delayVon + u * (l.delayNach - l.delayVon) : l.delayNach;
-  if (isFinite(m.delay) && m.delay !== l.delayNach) { l.delayVon = delay; l.delayNach = m.delay; l.delayAb = jetzt; }
+  if (isFinite(gemeldet) && gemeldet !== l.delayNach) { l.delayVon = delay; l.delayNach = gemeldet; l.delayAb = jetzt; }
   if (!isFinite(delay)) return l.soll;
   const abfahrt = m.fahrt.basis + m.fahrt.zeiten[0] * 1000;
   // vor der Abfahrt melden wartende Busse negative Werte: Sie bleiben an der Starthaltestelle
