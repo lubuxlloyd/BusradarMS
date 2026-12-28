@@ -857,7 +857,6 @@ function zeigeFahrzeug(id) {
     if (m !== l.marker && m.getPopup().isOpen()) m.getPopup().remove();
   }
   if (!l.marker.getPopup().isOpen()) l.marker.togglePopup();
-  standortFolgen = false;
   karte.flyTo({ center: l.marker.getLngLat(), zoom: Math.max(karte.getZoom(), 15), duration: 1000 });
 }
 
@@ -914,7 +913,6 @@ function zeigeAuswahl() {
     sued = Math.min(sued, lat); nord = Math.max(nord, lat);
   }
   if (west === Infinity || !karte) return;   // kein Bus ausgewaehlt: Ausschnitt bleibt
-  standortFolgen = false;
   karte.fitBounds([[west, sued], [ost, nord]], {
     padding: freierRand(),
     maxZoom: 15, duration: 800
@@ -1528,19 +1526,11 @@ ansichtTasten.forEach((taste, i) => {
 });
 
 // Eigene Position: Der Standort wird erst nach dem ersten Tipp abgefragt und verlaesst das Geraet nicht.
-// Danach bleibt der blaue Punkt in der Mitte und die Karte wandert mit, bis man sie verschiebt oder sie anderswohin faehrt. Naechster Tipp: zurueck zur eigenen Position,
+// Danach laeuft der blaue Punkt mit, die Karte bleibt stehen. Naechster Tipp: zurueck zur eigenen Position,
 // oder, wenn sie schon in der Mitte liegt, Punkt entfernen. Waehrend der Suche bricht ein Tipp sie ab.
 const standortTaste = document.getElementById('standort');
-let standortBeobachter = null, standortMarker = null, standortOrt = null, standortZentrieren = false, standortFolgen = false;
-if (karte) karte.on('dragstart', () => { standortFolgen = false; });
-function folgeStandort() {
-  if (!standortFolgen || karte.isZooming()) return;   // laufendes Zoomen nicht stoeren, die naechste Meldung holt es nach
-  const punkt = karte.project(standortOrt), mitte = karte.project(karte.getCenter());
-  if (Math.hypot(punkt.x - mitte.x, punkt.y - mitte.y) < 4) return;   // Schwanken der Ortung
-  karte.easeTo({ center: standortOrt, duration: 900, easing: (t) => t });
-}
+let standortBeobachter = null, standortMarker = null, standortOrt = null, standortZentrieren = false;
 function zentriereStandort() {
-  standortFolgen = true;
   standortZentrieren = false;
   standortTaste.classList.remove('sucht');
   karte.flyTo({ center: standortOrt, zoom: Math.max(karte.getZoom(), 15), duration: 1000 });
@@ -1559,7 +1549,7 @@ function beobachteStandort() {
     standortMarker.getElement().classList.toggle('antippbar', meterZwischen(standortOrt, CONFIG.konfettiOrt) <= CONFIG.konfettiUmkreis);
     standortTaste.classList.add('an');
     standortTaste.setAttribute('aria-pressed', 'true');
-    if (standortZentrieren) zentriereStandort(); else folgeStandort();
+    if (standortZentrieren) zentriereStandort();
   }, (fehler) => {
     const verweigert = fehler.code === 1;
     if (!verweigert && !standortZentrieren) return;   // kurzer Aussetzer: Punkt bleibt an der letzten Stelle
@@ -1622,7 +1612,7 @@ function entferneStandort() {
   beendeStandort();
   if (standortMarker) { standortMarker.remove(); standortMarker = null; }
   standortOrt = null;
-  standortZentrieren = standortFolgen = false;
+  standortZentrieren = false;
   standortTaste.classList.remove('an', 'sucht');
   standortTaste.setAttribute('aria-pressed', 'false');
 }
