@@ -108,7 +108,8 @@ function starteKarte() {
     karte.keyboard.disableRotation();
 
     karte.addControl(new maplibregl.AttributionControl({
-      compact: true, customAttribution: 'Fahrplan- und Livedaten: Stadtwerke Münster GmbH'
+      compact: true, customAttribution: 'Fahrplan- und Livedaten: Stadtwerke Münster GmbH | '
+        + 'Kontakt: Jan Steinberg, Bluesky <a href="https://bsky.app/profile/bakfiets.blog" target="_blank" rel="noopener">@bakfiets.blog</a>'
     }), 'bottom-left');
     quellenZugeklappt();
 
