@@ -41,5 +41,6 @@
   "E3PPNYY": { "nummer": "2364", "betreiber": "Stadtwerke", "antrieb": "Elektro" },
   "YDCQYGA": { "nummer": "5299", "betreiber": "Bils", "antrieb": "Diesel" },
   "ERVKJPY": { "nummer": "2554", "betreiber": "Stadtwerke", "antrieb": "Elektro" },
-  "2RR5AVQ": { "nummer": "5444", "betreiber": "Erfmann", "antrieb": "Diesel" }
+  "2RR5AVQ": { "nummer": "5444", "betreiber": "Erfmann", "antrieb": "Diesel" },
+  "SHTDBNA": { "nummer": "5211", "betreiber": "Bils", "antrieb": "Elektro" }
 }
