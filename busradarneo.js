@@ -15,6 +15,7 @@ const CONFIG = {
   liveGleiten: 10,         // Sekunden, in denen der rote Punkt zur neuen Position wandert
   verspaetungAb: 100,      // Meter Abstand, ab denen das Popup die Verspätung nennt
   nichtImFilter: ['7'],    // Linien, die der Filter nicht anbietet
+  konfettiOrt: [7.6184, 51.9420], konfettiUmkreis: 100,   // Laenge, Breite; Meter: Tipp auf den eigenen Punkt laesst hier Konfetti regnen
   umschaltDauer: 800,      // Millisekunden Bewegung beim Wechsel Fahrplan/Live/GPS
   abweichungAb: 100,       // Meter Abstand, ab denen roter Punkt und Linie erscheinen
   liveMaxAlter: 180,       // Sekunden, danach gilt eine Position als veraltet
@@ -1517,8 +1518,11 @@ function beobachteStandort() {
     if (!standortMarker) {
       const el = document.createElement('div');
       el.className = 'eigener-punkt';
+      el.addEventListener('click', (e) => { e.stopPropagation(); lassKonfettiRegnen(); });
       standortMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(standortOrt).addTo(karte);
     } else standortMarker.setLngLat(standortOrt);
+    // nur dort antippbar, sonst wuerde der Punkt Busse darunter verdecken
+    standortMarker.getElement().classList.toggle('antippbar', meterZwischen(standortOrt, CONFIG.konfettiOrt) <= CONFIG.konfettiUmkreis);
     standortTaste.classList.add('an');
     standortTaste.setAttribute('aria-pressed', 'true');
     if (standortZentrieren) zentriereStandort();
@@ -1531,6 +1535,43 @@ function beobachteStandort() {
       zeigeKurz(verweigert ? 'Standort nicht freigegeben. Bitte in den Einstellungen des Browsers erlauben.' : 'Eigene Position konnte nicht ermittelt werden');
     }
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+}
+let konfettiLaeuft = false;
+function lassKonfettiRegnen() {
+  if (konfettiLaeuft) return;
+  konfettiLaeuft = true;
+  const flaeche = document.createElement('canvas'), stift = flaeche.getContext('2d');
+  const breite = innerWidth, hoehe = innerHeight, dichte = Math.min(2, devicePixelRatio || 1), dauer = 3500;
+  flaeche.className = 'konfetti';
+  flaeche.width = breite * dichte;
+  flaeche.height = hoehe * dichte;
+  stift.scale(dichte, dichte);
+  document.body.append(flaeche);
+  const zufall = (a, b) => a + Math.random() * (b - a), farben = ['#1a7f37', '#1a73e8', '#f59300', '#d91e18', '#f7c600', '#8e44ad'];
+  const schnipsel = Array.from({ length: Math.min(220, Math.round(breite / 3)) }, () => ({
+    x: zufall(0, breite), y: zufall(-hoehe * .7, -10), fall: zufall(.45, .75) * hoehe, weite: zufall(10, 35), takt: zufall(1, 3),
+    phase: zufall(0, 6.3), dreh: zufall(-6, 6), b: zufall(6, 11), h: zufall(4, 7), farbe: farben[Math.floor(zufall(0, farben.length))]
+  }));
+  let beginn = null;
+  const bild = (zeit) => {
+    beginn ??= zeit;
+    const t = (zeit - beginn) / 1000;
+    stift.clearRect(0, 0, breite, hoehe);
+    stift.globalAlpha = Math.max(0, Math.min(1, (dauer / 1000 - t) / .6));   // am Ende ausblenden
+    for (const s of schnipsel) {
+      stift.save();
+      stift.translate(s.x + Math.sin(s.phase + t * s.takt) * s.weite, s.y + t * s.fall);
+      stift.rotate(s.phase + t * s.dreh);
+      stift.scale(1, Math.cos(s.phase + t * s.dreh * 1.3));   // flattert
+      stift.fillStyle = s.farbe;
+      stift.fillRect(-s.b / 2, -s.h / 2, s.b, s.h);
+      stift.restore();
+    }
+    if (t * 1000 < dauer) { requestAnimationFrame(bild); return; }
+    flaeche.remove();
+    konfettiLaeuft = false;
+  };
+  requestAnimationFrame(bild);
 }
 function beendeStandort() {
   if (standortBeobachter !== null) navigator.geolocation.clearWatch(standortBeobachter);

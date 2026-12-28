@@ -160,6 +160,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e7e2; }
   box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; z-index: 2; pointer-events: none;
   background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(26, 115, 232, .5), 0 1px 5px rgba(0, 0, 0, .5);
 }
+.eigener-punkt.antippbar { pointer-events: auto; cursor: pointer; }
+.eigener-punkt.antippbar::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* größere Tippfläche */
+.konfetti { position: fixed; inset: 0; z-index: 10; width: 100%; height: 100%; pointer-events: none; }
 @media (max-width: 480px) {   /* Fußleiste füllt die Breite */
   #fussleiste { gap: 5px; }
   #filter-taste { padding: 0 9px; gap: 6px; }
