@@ -20,6 +20,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e7e2; }
 }
 #titelzeile { -webkit-touch-callout: none; }
 
+#titelzeile { position: relative; }
+#insider-stern {   /* kleiner goldener Stern auf der Ecke der Titelzeile */
+  position: absolute; top: -7px; right: -6px; width: 18px; height: 18px; pointer-events: none;
+  fill: #f5b800; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4));
+}
+#insider-stern[hidden] { display: none; }
+
 #tagesliste {
   box-sizing: border-box; width: min(440px, calc(100% - 20px)); max-width: none; padding: 0; border: 0; border-radius: 10px;
   height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px); max-height: none;

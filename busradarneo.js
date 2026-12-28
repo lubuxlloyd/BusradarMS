@@ -1536,9 +1536,25 @@ function beobachteStandort() {
     }
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
 }
+// Insider: Wer das Konfetti gefunden hat, bekommt einen Cookie mit dem Zeitpunkt (Millisekunden) und den Stern in der Titelzeile
+const INSIDER_COOKIE = 'busradar_insider';
+function insiderSeit() {
+  const wert = document.cookie.split('; ').find((c) => c.startsWith(INSIDER_COOKIE + '='))?.slice(INSIDER_COOKIE.length + 1);
+  return /^\d+$/.test(wert || '') ? +wert : 0;
+}
+function merkeInsider(zeit) {
+  document.cookie = `${INSIDER_COOKIE}=${zeit}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${400 * 24 * 3600}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+  zeigeInsider();
+}
+function zeigeInsider() {
+  document.getElementById('insider-stern').toggleAttribute('hidden', !insiderSeit());
+}
+if (insiderSeit()) merkeInsider(insiderSeit());   // Ablaufdatum bei jedem Start verlaengern, der Zeitpunkt bleibt
+
 let konfettiLaeuft = false;
 function lassKonfettiRegnen() {
   if (konfettiLaeuft) return;
+  merkeInsider(Date.now());
   konfettiLaeuft = true;
   const flaeche = document.createElement('canvas'), stift = flaeche.getContext('2d');
   const breite = innerWidth, hoehe = innerHeight, dichte = Math.min(2, devicePixelRatio || 1), dauer = 3500;
