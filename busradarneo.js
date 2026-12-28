@@ -809,6 +809,16 @@ filterPopup.addEventListener('close', () => {
   fahrzeugGewaehlt = false;
 });
 
+// Rand um die Busse: gemessen an den Bedienelementen (samt Notch und Home-Leiste), dazu halber Marker und etwas Luft
+function freierRand() {
+  const luft = 35, kopf = document.getElementById('kopfleiste').getBoundingClientRect();
+  const unten = ['#fussleiste', '#karte .maplibregl-ctrl-attrib', '#live-hinweis:not([hidden])'].map((s) => document.querySelector(s))
+    .filter((el) => el && !el.classList.contains('maplibregl-compact-show')).map((el) => el.getBoundingClientRect().top);
+  return {
+    top: kopf.bottom + luft, bottom: innerHeight - Math.min(...unten) + luft,
+    left: kopf.left + luft, right: innerWidth - kopf.right + luft
+  };
+}
 function zeigeAuswahl() {
   let west = Infinity, sued = Infinity, ost = -Infinity, nord = -Infinity;
   for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) {
@@ -819,7 +829,7 @@ function zeigeAuswahl() {
   }
   if (west === Infinity || !karte) return;   // kein Bus ausgewaehlt: Ausschnitt bleibt
   karte.fitBounds([[west, sued], [ost, nord]], {
-    padding: { top: 95, bottom: 85, left: 40, right: 40 },   // frei von Titelzeile und Filter-Button
+    padding: freierRand(),
     maxZoom: 15, duration: 800
   });
 }
