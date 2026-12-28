@@ -804,8 +804,10 @@ function zeichneFahrzeuge() {
     knopf.type = 'button';
     nummer.className = f.wagen ? 'wagen' : 'kennung';
     nummer.textContent = f.wagen || f.id;
-    text.append(f.firma, document.createElement('br'), `Linie ${f.linie}: ${f.ziel}`);
-    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, ${f.firma}, Linie ${f.linie}: ${f.ziel}, ${f.antrieb ? f.antrieb + ', ' : ''}auf der Karte zeigen`);
+    const fahrt = document.createElement('b');
+    fahrt.textContent = `Linie ${f.linie}: ${f.ziel}`;
+    text.append(fahrt, document.createElement('br'), f.firma);
+    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}auf der Karte zeigen`);
     knopf.append(nummer, text);
     if (f.antrieb) {
       const antrieb = document.createElement('span');
