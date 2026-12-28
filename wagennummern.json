@@ -65,5 +65,6 @@
   "YEHX75I": { "nummer": "5415", "betreiber": "Erfmann", "antrieb": "Diesel" },
   "ER7CU3I": { "nummer": "5459", "betreiber": "Erfmann", "antrieb": "Diesel" },
   "44LEUZQ": { "nummer": "6333", "betreiber": "Weilke", "antrieb": "Diesel" },
-  "VYYYOBI": { "nummer": "2275", "betreiber": "Stadtwerke", "antrieb": "Elektro" }
+  "VYYYOBI": { "nummer": "2275", "betreiber": "Stadtwerke", "antrieb": "Elektro" },
+  "SI6TSTA": { "nummer": "2179", "betreiber": "Stadtwerke", "antrieb": "Elektro" }
 }
