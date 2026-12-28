@@ -98,7 +98,7 @@ function starteKarte() {
       dragRotate: false,        // Norden bleibt oben
       pitchWithRotate: false,
       touchPitch: false,
-      attributionControl: false,   // kommt gleich unten rechts dazu
+      attributionControl: false,   // kommt gleich unten links dazu
       locale: {
         'Popup.Close': 'Schließen',
         'AttributionControl.ToggleAttribution': 'Kartenquellen anzeigen'
@@ -109,7 +109,7 @@ function starteKarte() {
 
     karte.addControl(new maplibregl.AttributionControl({
       compact: true, customAttribution: 'Fahrplan- und Livedaten: Stadtwerke Münster GmbH'
-    }), 'bottom-right');
+    }), 'bottom-left');
     quellenZugeklappt();
 
     let geladen = false;
@@ -1325,13 +1325,13 @@ async function ladeAllesNeu() {
     if (location.protocol.startsWith('http')) {   // frische HTML-Datei holen, das ersetzt die zwischengespeicherte
       const seite = await fetch(location.href.split('#')[0], { cache: 'reload' });
       if (!seite.ok) throw new Error('HTTP ' + seite.status);
-      // auch das Programm frisch holen, und zwar in der Fassung, die die neue Seite einbindet
-      const neu = new DOMParser().parseFromString(await seite.text(), 'text/html').querySelector('script[src*="busradarneo.js"]');
-      if (neu) {
-        const programm = await fetch(neu.getAttribute('src'), { cache: 'reload' });
-        if (!programm.ok) throw new Error('HTTP ' + programm.status);
-        await programm.text();
-      }
+      // auch Programm und Gestaltung frisch holen, und zwar in der Fassung, die die neue Seite einbindet
+      const neu = new DOMParser().parseFromString(await seite.text(), 'text/html');
+      await Promise.all([...neu.querySelectorAll('script[src*="busradarneo.js"], link[href*="busradarneo.css"]')].map(async (el) => {
+        const datei = await fetch(el.getAttribute('src') || el.getAttribute('href'), { cache: 'reload' });
+        if (!datei.ok) throw new Error('HTTP ' + datei.status);
+        await datei.text();
+      }));
     }
   } catch (e) {   // z. B. offline: laufende Seite behalten, nur die Wagennummern versuchen
     console.warn('Seite nicht neu ladbar:', e);
