@@ -600,6 +600,7 @@ function position(fahrt, ms, klemmen = false) {
 
 // Ueberschrift: Fahrziel, darunter weitere Zeilen
 const BLATT = '<svg class="blatt" viewBox="0 0 24 24" role="img" aria-label="Elektrofahrzeug"><path class="flaeche" d="M20.5 3.5C11 3.5 4.5 7 4.5 13.5c0 4 2.8 6.5 6.5 6.5 7 0 9.5-7 9.5-16.5z"/><path class="ader" d="M3 21.5C6 16 10 12 15 9"/></svg>';
+const MOTOR = '<svg class="motor" viewBox="0 0 24 24" role="img" aria-label="Dieselfahrzeug"><path class="flaeche" d="M7 8h7.5l2 2.2H18V13h1.5v-2.2H22v7.4h-2.5V16H18v1.8L15.8 20H9.5L7 17.5H5V10h2z"/><path class="ader" d="M10.5 8V5M7 5h7M2.5 10.5v6.5M2.5 13.800H5"/></svg>';
 function fuelleInfo(info, ziel, zeilen = [], elektro = false) {
   info.className = 'info';
   const titel = document.createElement('strong');
@@ -761,7 +762,7 @@ function zeichneFahrzeuge() {
     if (f.antrieb) {
       const antrieb = document.createElement('span');
       antrieb.className = 'antrieb';
-      antrieb.textContent = f.antrieb;
+      antrieb.innerHTML = f.antrieb === 'Elektro' ? BLATT : MOTOR;   // vorgelesen wird die Antriebsart ueber die Taste
       knopf.append(antrieb);
     }
     knopf.addEventListener('click', () => zeigeFahrzeug(f.id));
