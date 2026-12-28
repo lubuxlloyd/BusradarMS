@@ -851,9 +851,9 @@ function zeichneFahrzeuge() {
     nummer.className = f.wagen ? 'wagen' : 'kennung';
     nummer.textContent = f.wagen || f.id;
     const fahrt = document.createElement('b');
-    fahrt.textContent = `Linie ${f.linie}: ${f.ziel}`;
+    fahrt.textContent = `${f.linie}: ${f.ziel}`;
     text.append(fahrt, document.createElement('br'), f.firma);
-    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}${f.gelenkbus ? 'Gelenkbus, ' : ''}auf der Karte zeigen`);
+    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, Linie ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}${f.gelenkbus ? 'Gelenkbus, ' : ''}auf der Karte zeigen`);
     knopf.append(nummer, text);
     knopf.insertAdjacentHTML('beforeend', busSymbol(f.antrieb, f.gelenkbus));   // vorgelesen wird die Antriebsart ueber die Taste
     knopf.addEventListener('click', () => zeigeFahrzeug(f.id));
