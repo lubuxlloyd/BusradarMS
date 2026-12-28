@@ -1029,7 +1029,7 @@ function oeffneSocket() {
   socket.onclose = () => { if (live.socket === socket) live.socket = null; };
 }
 
-// Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel" }, ... }; antrieb: "Diesel", "Elektro" oder leer (unbekannt).
+// Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen" }, ... }; fahrzeugtyp wird bisher nicht angezeigt; antrieb: "Diesel", "Elektro" oder leer (unbekannt).
 // Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin (ohne Betreiber und Antrieb); Eintraege ohne Nummer erscheinen mit ihrer Fahrzeug-ID.
 let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), wagenAbruf = 0;
 async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
