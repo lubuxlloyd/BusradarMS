@@ -13,13 +13,13 @@
 <meta name="theme-color" content="#17191c" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <!-- Gestaltung und Programm liegen in eigenen Dateien; ?v= bei jeder Änderung der jeweiligen Datei mit ändern, damit kein Browser die alte Fassung benutzt -->
-<link rel="stylesheet" href="busradarneo.css?v=08f6d00629">
+<link rel="stylesheet" href="busradarneo.css?v=44cd0b3b63">
 </head>
 <body>
 <div id="karte" aria-label="Karte von Münster"></div>
 <div id="kopfleiste">
   <div id="titelzeile"><div id="uhr"></div><div id="datenstand">Fahrplandaten werden geladen …</div>
-    <svg id="insider-stern" viewBox="0 0 24 24" role="img" aria-label="Insider" hidden><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.8L12 17.7 5.9 21l1.2-6.8-5-4.8 6.9-.9z"/></svg>
+    <button type="button" id="insider-stern" aria-label="Insider-Status beenden" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.8L12 17.7 5.9 21l1.2-6.8-5-4.8 6.9-.9z"/></svg></button>
   </div>
   <button type="button" id="vollbild" aria-label="Vollbild" aria-pressed="false" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path class="an" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="aus" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
@@ -116,6 +116,6 @@
 <div id="meldung" role="alert" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="busradarneo.js?v=4056e5dc55" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
+<script src="busradarneo.js?v=c8c064db19" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
 </body>
 </html>

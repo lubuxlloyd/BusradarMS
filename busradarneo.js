@@ -59,10 +59,22 @@ function insiderSeit() {
   const wert = document.cookie.split('; ').find((c) => c.startsWith(INSIDER_COOKIE + '='))?.slice(INSIDER_COOKIE.length + 1);
   return /^\d+$/.test(wert || '') ? +wert : 0;
 }
-function merkeInsider(zeit) {
-  document.cookie = `${INSIDER_COOKIE}=${zeit}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${400 * 24 * 3600}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+function setzeInsiderCookie(wert, dauer) {
+  document.cookie = `${INSIDER_COOKIE}=${wert}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${dauer}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
   zeigeInsider();
 }
+const merkeInsider = (zeit) => setzeInsiderCookie(zeit, 400 * 24 * 3600);
+// Tipp auf den Stern: Cookie loeschen, Nummern und Fahrzeugliste verschwinden sofort
+const insiderStern = document.getElementById('insider-stern');
+insiderStern.addEventListener('pointerdown', (e) => e.stopPropagation());   // kein langer Druck auf die Titelzeile
+insiderStern.addEventListener('click', (e) => {
+  e.stopPropagation();   // zaehlt nicht als Tipp auf die Titelzeile
+  setzeInsiderCookie('', 0);
+  if (document.getElementById('tab-fahrzeuge').getAttribute('aria-selected') === 'true') waehleTab(document.getElementById('tab-linien'));
+  zeichneLive();
+  wendeFilterAn();
+  zeigeKurz('Insider-Status beendet');
+});
 function zeigeInsider() {
   insider = insiderSeit() > 0;
   document.getElementById('insider-stern').toggleAttribute('hidden', !insider);

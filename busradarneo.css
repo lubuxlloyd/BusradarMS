@@ -37,8 +37,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 #titelzeile { -webkit-touch-callout: none; }
 
 #titelzeile { position: relative; }
-#insider-stern {   /* kleiner goldener Stern auf der Ecke der Titelzeile */
-  position: absolute; top: -7px; right: -6px; width: 18px; height: 18px; pointer-events: none;
+#insider-stern {   /* kleiner goldener Stern auf der Ecke der Titelzeile, Tipp beendet den Insider-Status */
+  position: absolute; top: -7px; right: -6px; width: 18px; height: 18px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation;
+}
+#insider-stern::after { content: ''; position: absolute; inset: -9px -4px -5px -9px; }   /* größere Tippfläche */
+#insider-stern:focus-visible { outline: 3px solid #4a90d9; }
+#insider-stern svg {
+  display: block; width: 100%; height: 100%; overflow: visible;
   fill: #f5b800; stroke: var(--flaeche); stroke-width: 1.5; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4));
 }
 #insider-stern[hidden] { display: none; }
