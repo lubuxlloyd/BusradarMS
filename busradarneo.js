@@ -52,10 +52,9 @@ aktualisiereTitelzeile();
 setInterval(aktualisiereTitelzeile, 1000);
 
 // Insider: Wer das Konfetti gefunden hat, bekommt einen Cookie mit dem Zeitpunkt (Millisekunden) und den Stern in der Titelzeile.
-// Nur Insider sehen die Fahrzeugliste sowie Wagennummern und Fahrzeug-IDs in den Popups, alle anderen dort ???
+// Nur Insider sehen die Fahrzeugliste sowie Wagennummern und Fahrzeug-IDs in den Popups
 const INSIDER_COOKIE = 'busradar_insider';
 let insider = false;
-const nurInsider = (text) => (insider ? text : '???');
 function insiderSeit() {
   const wert = document.cookie.split('; ').find((c) => c.startsWith(INSIDER_COOKIE + '='))?.slice(INSIDER_COOKIE.length + 1);
   return /^\d+$/.test(wert || '') ? +wert : 0;
@@ -634,7 +633,7 @@ function fuelleInfo(info, ziel, zeilen = [], antrieb = '') {
     zeile.textContent = text;
     return zeile;
   }));
-  if (antrieb && info.children[1]) info.children[1].insertAdjacentHTML('beforeend', antrieb === 'Elektro' ? BLATT : MOTOR);   // hinter der Wagennummer
+  if (antrieb) info.children[insider ? 1 : 0].insertAdjacentHTML('beforeend', antrieb === 'Elektro' ? BLATT : MOTOR);   // hinter der Wagennummer, sonst hinter dem Ziel
   return info;
 }
 
@@ -1686,7 +1685,7 @@ function zeichneLive() {
     l.prognose = m.fahrt ? prognose(l, m, jetzt) : null;
     l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
-    const zeilen = [wagen ? `Wagen: ${nurInsider(wagen)}` : `Fahrzeug-ID: ${nurInsider(id)}`];
+    const zeilen = insider ? [wagen ? `Wagen: ${wagen}` : `Fahrzeug-ID: ${id}`] : [];
     if (l.abstand > CONFIG.verspaetungAb && isFinite(m.delay)) zeilen.push(verspaetung(m.delay));
     const antrieb = antriebe.get(id) || '', stand = JSON.stringify([m.ziel, zeilen, antrieb]);
     if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb); }
