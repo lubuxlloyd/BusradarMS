@@ -113,19 +113,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 }
 
 .maplibregl-popup { z-index: 4; }
-.maplibregl-popup-content { background: var(--popup); padding: 12px 40px 12px 14px; border-radius: 8px; color: var(--text); font: 15px/1.4 system-ui, sans-serif; }
-.maplibregl-popup-close-button { width: 36px; height: 36px; font-size: 22px; color: inherit; }
-.maplibregl-popup-close-button:focus { outline: none; box-shadow: none; }
-.maplibregl-popup-close-button:focus-visible { background: var(--taste); }   /* dezente Markierung bei Tastaturbedienung */
-.klein .maplibregl-popup-content { padding: 8px 32px 8px 10px; font-size: 13px; line-height: 1.3; }
-.klein .maplibregl-popup-close-button { width: 30px; height: 30px; font-size: 18px; }
+.maplibregl-popup-content { background: var(--popup); padding: 12px 14px; border-radius: 8px; color: var(--text); font: 15px/1.4 system-ui, sans-serif; }
+.klein .maplibregl-popup-content { padding: 8px 10px; font-size: 13px; line-height: 1.3; }
 /* Spitze des Popups im selben Farbton */
 [class*='maplibregl-popup-anchor-top'] .maplibregl-popup-tip { border-bottom-color: var(--popup); }
 [class*='maplibregl-popup-anchor-bottom'] .maplibregl-popup-tip { border-top-color: var(--popup); }
 .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--popup); }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--popup); }
-.info strong { display: block; font-weight: 700; overflow-wrap: break-word; }
-.info span { display: block; white-space: nowrap; margin-top: 3px; font-size: 13px; color: var(--text-leise); }
+.info { display: grid; grid-template-columns: auto 1fr auto; column-gap: 7px; }   /* Bus-Symbol, Ziel, Antrieb */
+.info strong { grid-column: 2; font-weight: 700; overflow-wrap: break-word; min-width: 0; }
+.info span { grid-column: 2 / -1; white-space: nowrap; margin-top: 3px; font-size: 13px; color: var(--text-leise); }
+.info .bus-symbol { grid-column: 1; margin-top: 3px; fill: currentColor; }
+.info .rad { stroke: var(--flaeche); stroke-width: 1.4; }
+.info .blatt, .info .motor { grid-column: 3; width: 18px; height: 18px; margin: 1px 0 0 3px; }
+.klein .bus-symbol { margin-top: 1px; }
 .blatt, .motor { width: 15px; height: 15px; margin-left: 5px; vertical-align: -2.5px; }   /* Elektrofahrzeug */
 .motor .flaeche { fill: var(--motor); }   /* Dieselfahrzeug */
 .motor .ader { fill: none; stroke: var(--motor); stroke-width: 2; stroke-linecap: round; }

@@ -123,7 +123,6 @@ function starteKarte() {
       touchPitch: false,
       attributionControl: false,   // kommt gleich unten links dazu
       locale: {
-        'Popup.Close': 'Schließen',
         'AttributionControl.ToggleAttribution': 'Kartenquellen anzeigen'
       }
     });
@@ -624,16 +623,21 @@ function position(fahrt, ms, klemmen = false) {
 // Ueberschrift: Fahrziel, darunter weitere Zeilen
 const BLATT = '<svg class="blatt" viewBox="0 0 24 24" role="img" aria-label="Elektrofahrzeug"><path class="flaeche" d="M20.5 3.5C11 3.5 4.5 7 4.5 13.5c0 4 2.8 6.5 6.5 6.5 7 0 9.5-7 9.5-16.5z"/><path class="ader" d="M3 21.5C6 16 10 12 15 9"/></svg>';
 const MOTOR = '<svg class="motor" viewBox="0 0 24 24" role="img" aria-label="Dieselfahrzeug"><path class="flaeche" d="M7 8h7.5l2 2.2H18V13h1.5v-2.2H22v7.4h-2.5V16H18v1.8L15.8 20H9.5L7 17.5H5V10h2z"/><path class="ader" d="M10.5 8V5M7 5h7M2.5 10.5v6.5M2.5 13.800H5"/></svg>';
-function fuelleInfo(info, ziel, zeilen = [], antrieb = '') {
+const RAD = (x) => `<circle class="rad" cx="${x}" cy="12.8" r="2.6"/>`;
+const BUS = '<svg class="bus-symbol" viewBox="0 0 26 16" width="23" height="14" role="img" aria-label="Bus"><path fill-rule="evenodd" d="M2.5 1H23a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2.5A1.5 1.5 0 0 1 2.5 1zM3 3.5v4h4v-4zM8.5 3.5v4h4v-4zM14 3.5v4h4v-4zM19.5 3.5v4h3.5v-4z"/>'
+  + RAD(7) + RAD(19) + '</svg>';
+const GELENKBUS = '<svg class="bus-symbol" viewBox="0 0 42 16" width="37" height="14" role="img" aria-label="Gelenkbus"><path fill-rule="evenodd" d="M2.5 1H17v12H2a1 1 0 0 1-1-1V2.5A1.5 1.5 0 0 1 2.5 1zM3 3.5v4h5v-4zM10 3.5v4h5v-4zM18 2h1v10h-1zM20 2h1v10h-1zM22 2h1v10h-1zM24 1h15a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H24zM25.5 3.5v4h4v-4zM31 3.5v4h3.5v-4zM36 3.5v4h3v-4z"/>'
+  + RAD(8) + RAD(28) + RAD(36) + '</svg>';
+// Bus-Symbol und Ziel, rechts oben der Antrieb; darunter die Zeilen
+function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false) {
   info.className = 'info';
-  const titel = document.createElement('strong');
-  titel.textContent = ziel;
-  info.replaceChildren(titel, ...zeilen.map((text) => {
+  info.innerHTML = (gelenkbus ? GELENKBUS : BUS) + '<strong></strong>' + (antrieb ? (antrieb === 'Elektro' ? BLATT : MOTOR) : '');
+  info.querySelector('strong').textContent = ziel;
+  info.append(...zeilen.map((text) => {
     const zeile = document.createElement('span');
     zeile.textContent = text;
     return zeile;
   }));
-  if (antrieb) info.children[insider ? 1 : 0].insertAdjacentHTML('beforeend', antrieb === 'Elektro' ? BLATT : MOTOR);   // hinter der Wagennummer, sonst hinter dem Ziel
   return info;
 }
 
@@ -659,7 +663,7 @@ function zeichneBusse() {
       el.textContent = fahrt.linie;
       el.classList.toggle('lang', fahrt.linie.length > 2);
       const ziel = fahrt.ziel || 'unbekannt';
-      const popup = new maplibregl.Popup({ focusAfterOpen: false, offset: 13, maxWidth: '220px', className: 'klein' })
+      const popup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 13, maxWidth: '220px', className: 'klein' })
         .setDOMContent(fuelleInfo(document.createElement('div'), ziel, ['Fahrt ohne Live-Daten']));
       m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(ort).setPopup(popup).addTo(karte);
       el.setAttribute('role', 'button');
@@ -1029,9 +1033,9 @@ function oeffneSocket() {
   socket.onclose = () => { if (live.socket === socket) live.socket = null; };
 }
 
-// Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen" }, ... }; fahrzeugtyp wird bisher nicht angezeigt; antrieb: "Diesel", "Elektro" oder leer (unbekannt).
+// Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen" }, ... }; fahrzeugtyp: "Gelenkbus" aendert das Symbol im Popup; antrieb: "Diesel", "Elektro" oder leer (unbekannt).
 // Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin (ohne Betreiber und Antrieb); Eintraege ohne Nummer erscheinen mit ihrer Fahrzeug-ID.
-let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), wagenAbruf = 0;
+let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), gelenkbusse = new Set(), wagenAbruf = 0;
 async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
   const abruf = ++wagenAbruf;
   let ergebnis;
@@ -1040,9 +1044,10 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     const url = CONFIG.wagenUrl + (erzwingen ? '?neu=' + Date.now() : '');
     const antwort = await fetch(url, { cache: erzwingen ? 'reload' : 'no-store' });
     if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
-    const neu = new Map(), neuAntriebe = new Map(), neuBetreiber = new Map();
+    const neu = new Map(), neuAntriebe = new Map(), neuBetreiber = new Map(), neuGelenk = new Set();
     for (const [id, eintrag] of Object.entries(await antwort.json())) {
       const nr = eintrag && typeof eintrag === 'object' ? eintrag.nummer : eintrag;
+      if (/gelenk/i.test(eintrag?.fahrzeugtyp)) neuGelenk.add(id.trim());   // Gelenkbus, Gelenkwagen
       const firma = String(eintrag?.betreiber ?? '').trim();
       if (firma) neuBetreiber.set(id.trim(), BETREIBER.find((n) => n.toLowerCase() === firma.toLowerCase()) || firma);
       const angabe = String(eintrag?.antrieb ?? '').trim(), antrieb = { diesel: 'Diesel', elektro: 'Elektro' }[angabe.toLowerCase()];
@@ -1056,6 +1061,7 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     wagennummern = neu;
     antriebe = neuAntriebe;
     wagenBetreiber = neuBetreiber;
+    gelenkbusse = neuGelenk;
     zeichneLive();
     wendeFilterAn();
     ergebnis = `${was} neu geladen (${neu.size} zugeordnet)`;
@@ -1184,6 +1190,14 @@ document.addEventListener('click', (e) => {
   e.stopImmediatePropagation();
   e.preventDefault();
 }, true);
+
+// Bus-Popups haben kein X: Ein Tipp auf die Karte schliesst sie (MapLibre), ebenso ein Tipp auf andere Bedienelemente oder Escape.
+// Nur der Umschalter Fahrplan/Live/GPS laesst sie offen, damit man die Positionen des Busses vergleichen kann
+function schliesseBusPopups() {
+  for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) if (m.getPopup().isOpen()) m.getPopup().remove();
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('#karte, #ansicht')) schliesseBusPopups(); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') schliesseBusPopups(); });
 function beiLangemDruck(el, aktion) {
   let timer = 0, ort = null;
   const ende = () => clearTimeout(timer);
@@ -1658,7 +1672,7 @@ function zeichneLive() {
       const el = document.createElement('div');
       el.className = 'bus live';
       const info = document.createElement('div');
-      const popup = new maplibregl.Popup({ focusAfterOpen: false, offset: 18, maxWidth: '280px' }).setDOMContent(info);
+      const popup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 18, maxWidth: '280px' }).setDOMContent(info);
       popup.on('open', () => { ausgewaehlt = id; zeichneAuswahl(); });
       popup.on('close', () => { if (ausgewaehlt === id) { ausgewaehlt = null; zeichneAuswahl(); } });
       l = { el, info, von: m.ort, nach: m.ort, ab: jetzt };
@@ -1685,10 +1699,10 @@ function zeichneLive() {
     l.prognose = m.fahrt ? prognose(l, m, jetzt) : null;
     l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
-    const zeilen = insider ? [wagen ? `Wagen: ${wagen}` : `Fahrzeug-ID: ${id}`] : [];
+    const zeilen = insider ? [wagen ? `Wagen ${wagen}` : `Fahrzeug-ID ${id}`] : [];
     if (l.abstand > CONFIG.verspaetungAb && isFinite(m.delay)) zeilen.push(verspaetung(m.delay));
-    const antrieb = antriebe.get(id) || '', stand = JSON.stringify([m.ziel, zeilen, antrieb]);
-    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb); }
+    const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus]);
+    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus); }
   }
   zeichneAuswahl();
 }
