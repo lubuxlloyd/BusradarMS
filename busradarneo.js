@@ -670,13 +670,12 @@ class Auswahl {
   get vollstaendig() { return this.alle && !this.ausnahmen.size; }
 }
 const linienWahl = new Auswahl(), betreiberWahl = new Auswahl();   // betreiberWahl: alle Tasten im Tab Fahrzeuge
-const BETREIBER_TASTEN = [...BETREIBER.map(([n]) => n), OHNE_NUMMER, OHNE_LIVE], ANTRIEBE = ['Diesel', 'Elektro'];
+const BETREIBER_TASTEN = [...BETREIBER.map(([n]) => n), OHNE_NUMMER, OHNE_LIVE], OHNE_ANTRIEB = 'Antriebsart unbekannt', ANTRIEBE = ['Diesel', 'Elektro', OHNE_ANTRIEB];
 // Betreiber und Antrieb liegen in einem Raster. Sind von einer Art gar keine Tasten an, entscheidet allein die andere.
-// Beide Antriebe an schraenkt nicht ein, dann bleiben auch Fahrzeuge mit unbekanntem Antrieb sichtbar.
+// Fahrplanbusse ohne Livedaten zaehlen zu "Antriebsart unbekannt".
 function fahrzeugPasst(firma, antrieb) {
-  const firmen = BETREIBER_TASTEN.some((n) => betreiberWahl.hat(n)), an = ANTRIEBE.filter((n) => betreiberWahl.hat(n));
-  if (!firmen) return an.includes(antrieb);
-  return betreiberWahl.hat(firma) && (an.length !== 1 || an[0] === antrieb);
+  const firmen = BETREIBER_TASTEN.some((n) => betreiberWahl.hat(n)), arten = ANTRIEBE.some((n) => betreiberWahl.hat(n));
+  return (firmen || arten) && (!firmen || betreiberWahl.hat(firma)) && (!arten || betreiberWahl.hat(antrieb));
 }
 const filterAnzahl = document.getElementById('filter-anzahl');
 const filterTaste = document.getElementById('filter-taste'), filterPopup = document.getElementById('filter');
@@ -693,15 +692,15 @@ function wendeFilterAn() {
   const pruefe = (linie, firma, antrieb, m) => {
     linien.set(linie, (linien.get(linie) || 0) + 1);
     betreiber.set(firma, betreiber.get(firma) + 1);
-    if (antrieb) betreiber.set(antrieb, betreiber.get(antrieb) + 1);
+    betreiber.set(antrieb, betreiber.get(antrieb) + 1);
     const weg = !linienWahl.hat(linie) || !fahrzeugPasst(firma, antrieb);
     gesamt++;
     if (!weg) sichtbar++;
     m.getElement().classList.toggle('weg', weg);
     if (weg && m.getPopup().isOpen()) m.getPopup().remove();
   };
-  marker.forEach((m, fahrt) => pruefe(fahrt.linie, OHNE_LIVE, '', m));
-  liveMarker.forEach((l, id) => pruefe(l.linie, betreiberVon(l.wagen), antriebe.get(id), l.marker));
+  marker.forEach((m, fahrt) => pruefe(fahrt.linie, OHNE_LIVE, OHNE_ANTRIEB, m));
+  liveMarker.forEach((l, id) => pruefe(l.linie, betreiberVon(l.wagen), antriebe.get(id) || OHNE_ANTRIEB, l.marker));
   const text = `${sichtbar} von ${gesamt}`;
   if (filterAnzahl.textContent !== text) {
     filterAnzahl.textContent = text;
@@ -746,7 +745,7 @@ function zeichneRaster(id, eintraege, wahl, mitAnzahl = true) {
 let fahrzeugeStand = '', fahrzeugGewaehlt = false;
 function zeichneFahrzeuge() {
   const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(l.wagen), antrieb: antriebe.get(id) || '' }))
-    .filter((f) => linienWahl.hat(f.linie) && fahrzeugPasst(f.firma, f.antrieb))
+    .filter((f) => linienWahl.hat(f.linie) && fahrzeugPasst(f.firma, f.antrieb || OHNE_ANTRIEB))
     .sort((a, b) => !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
   const stand = JSON.stringify(liste);
   if (stand === fahrzeugeStand) return;
@@ -1154,7 +1153,7 @@ function liesFavoriten() {
     try {
       let [titel, linien, betreiber, antrieb] = teil.split('~');
       if (/^\+./.test(antrieb || '')) {   // kurzzeitig war der Antrieb ein eigenes Feld: "+Diesel" hiess nur Elektro
-        const aus = antrieb.slice(1).split('.'), dazu = betreiber[0] === '+' ? aus : ANTRIEBE.filter((n) => !aus.includes(n));
+        const aus = [...antrieb.slice(1).split('.'), kodiere(OHNE_ANTRIEB)], dazu = betreiber[0] === '+' ? aus : ANTRIEBE.filter((n) => !aus.includes(kodiere(n)));
         betreiber = betreiber[0] + [...betreiber.slice(1).split('.').filter(Boolean), ...dazu].sort(vergleicheLinien).join('.');
       }
       return /^[+-]/.test(linien) && /^[+-]/.test(betreiber) ? [{ titel: decodeURIComponent(titel), linien, betreiber }] : [];
