@@ -637,7 +637,7 @@ function zeichneBusse() {
       el.classList.toggle('lang', fahrt.linie.length > 2);
       const ziel = fahrt.ziel || 'unbekannt';
       const popup = new maplibregl.Popup({ focusAfterOpen: false, offset: 13, maxWidth: '220px', className: 'klein' })
-        .setDOMContent(fuelleInfo(document.createElement('div'), ziel));
+        .setDOMContent(fuelleInfo(document.createElement('div'), ziel, ['Fahrt ohne Live-Daten']));
       m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(ort).setPopup(popup).addTo(karte);
       el.setAttribute('role', 'button');
       el.setAttribute('aria-label', `Linie ${fahrt.linie} nach ${ziel}, laut Fahrplan`);
