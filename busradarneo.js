@@ -49,7 +49,7 @@ aktualisiereTitelzeile();
 setInterval(aktualisiereTitelzeile, 1000);
 
 // Insider: Wer das Konfetti gefunden hat, bekommt einen Cookie mit dem Zeitpunkt (Millisekunden) und den Stern in der Titelzeile.
-// Nur Insider sehen Wagennummern und Fahrzeug-IDs, alle anderen ???
+// Nur Insider sehen die Fahrzeugliste sowie Wagennummern und Fahrzeug-IDs in den Popups, alle anderen dort ???
 const INSIDER_COOKIE = 'busradar_insider';
 let insider = false;
 const nurInsider = (text) => (insider ? text : '???');
@@ -64,6 +64,7 @@ function merkeInsider(zeit) {
 function zeigeInsider() {
   insider = insiderSeit() > 0;
   document.getElementById('insider-stern').toggleAttribute('hidden', !insider);
+  document.getElementById('tab-fahrzeuge').hidden = !insider;
 }
 if (insiderSeit()) merkeInsider(insiderSeit());   // Ablaufdatum bei jedem Start verlaengern, der Zeitpunkt bleibt
 
@@ -804,11 +805,11 @@ schieber.addEventListener('keydown', (e) => {
 // Live gemeldete Fahrzeuge, die zur Auswahl von Linien und Betreibern passen
 let fahrzeugeStand = '', fahrzeugGewaehlt = false;
 function zeichneFahrzeuge() {
+  if (!insider) return;   // der Tab ist dann ausgeblendet
   const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(id), antrieb: antriebe.get(id) || '' }))
     .filter((f) => linienWahl.hat(f.linie) && betreiberWahl.hat(f.firma) && antriebPasst(f.antrieb))
-    .sort((a, b) => (insider ? 0 : vergleicheLinien(a.linie, b.linie) || a.ziel.localeCompare(b.ziel))   // ohne Nummern nach Linien
-      || !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
-  const stand = JSON.stringify([insider, liste]);
+    .sort((a, b) => !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
+  const stand = JSON.stringify(liste);
   if (stand === fahrzeugeStand) return;
   fahrzeugeStand = stand;
   const inhalt = document.getElementById('tab-inhalt-fahrzeuge');
@@ -824,11 +825,11 @@ function zeichneFahrzeuge() {
     const nummer = document.createElement('span'), text = document.createElement('span');
     knopf.type = 'button';
     nummer.className = f.wagen ? 'wagen' : 'kennung';
-    nummer.textContent = nurInsider(f.wagen || f.id);
+    nummer.textContent = f.wagen || f.id;
     const fahrt = document.createElement('b');
     fahrt.textContent = `Linie ${f.linie}: ${f.ziel}`;
     text.append(fahrt, document.createElement('br'), f.firma);
-    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${insider ? nummer.textContent : 'ohne Nummer'}, ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}auf der Karte zeigen`);
+    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}auf der Karte zeigen`);
     knopf.append(nummer, text);
     if (f.antrieb) {
       const antrieb = document.createElement('span');
@@ -863,12 +864,12 @@ function waehleTab(tab) {
     document.getElementById(t.getAttribute('aria-controls')).hidden = t !== tab;
   }
 }
-filterTabs.forEach((tab, i) => {
+filterTabs.forEach((tab) => {
   tab.addEventListener('click', () => waehleTab(tab));
   tab.addEventListener('keydown', (e) => {
     const schritt = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!schritt) return;
-    const neu = filterTabs[(i + schritt + filterTabs.length) % filterTabs.length];
+    const tabs = filterTabs.filter((t) => !t.hidden), neu = tabs[(tabs.indexOf(tab) + schritt + tabs.length) % tabs.length];
     waehleTab(neu);
     neu.focus();
   });
