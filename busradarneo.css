@@ -103,7 +103,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e7e2; }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: rgba(255, 255, 255, .88); }
 .info strong { display: block; font-weight: 700; overflow-wrap: break-word; }
 .info span { display: block; white-space: nowrap; margin-top: 3px; font-size: 13px; color: #44494f; }
-.blatt { width: 15px; height: 15px; margin-left: 5px; vertical-align: -2.5px; }   /* Elektrofahrzeug */
+.blatt, .motor { width: 15px; height: 15px; margin-left: 5px; vertical-align: -2.5px; }   /* Elektrofahrzeug */
 .motor .flaeche { fill: #666b72; }   /* Dieselfahrzeug */
 .motor .ader { fill: none; stroke: #666b72; stroke-width: 2; stroke-linecap: round; }
 .blatt .flaeche { fill: #1a7f37; }
@@ -204,13 +204,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e7e2; }
 }
 #filter .aktionen button:disabled { color: #a3a8ae; cursor: default; }
 .raster { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
-#raster-betreiber { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+#raster-betreiber, #raster-antrieb { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 #filter .raster button {
   min-height: 52px; padding: 5px 4px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px #c3c7cc; color: #7d838a; line-height: 1.2;
 }
 #filter .raster button[aria-pressed='true'] { background: #1a7f37; box-shadow: none; color: #fff; }
 .raster b { display: block; font-size: 17px; }
-#raster-betreiber b { font-size: 15px; }
+#raster-betreiber b, #raster-antrieb b { font-size: 15px; }
+#tab-inhalt-betreiber h3 { margin: 12px 0 6px; font-size: 13px; line-height: 1.2; color: #5c6168; }
+#tab-inhalt-betreiber .aktionen + h3 { margin-top: 0; }
 .raster small { font-size: 11px; }
 #filter #tab-inhalt-fahrzeuge { padding: 0; }
 #tab-inhalt-fahrzeuge ul { list-style: none; margin: 0; padding: 0; }
@@ -277,9 +279,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e7e2; }
 @media (max-width: 480px), (max-height: 520px) {   /* Handy: vier Tabs, Betreiber in drei Spalten */
   #filter [role='tab'] { padding: 0 2px; font-size: 13px; }
   #filter #filter-zu { width: 42px; }
-  #filter #raster-betreiber { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  #filter #raster-betreiber button { padding: 3px 2px; min-height: 46px; }
-  #filter #raster-betreiber b { font-size: 12px; }
+  #filter #raster-betreiber,   #filter #raster-antrieb { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  #filter #raster-betreiber button,   #filter #raster-antrieb button { padding: 3px 2px; min-height: 46px; }
+  #filter #raster-betreiber b,   #filter #raster-antrieb b { font-size: 12px; }
 }
 
 @media (max-width: 340px) { #filter [role='tab'] { font-size: 12px; letter-spacing: -.4px; } #filter #filter-zu { width: 38px; } }

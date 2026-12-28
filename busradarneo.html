@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <!-- Gestaltung und Programm liegen in eigenen Dateien; ?v= bei jeder Änderung der jeweiligen Datei mit ändern, damit kein Browser die alte Fassung benutzt -->
-<link rel="stylesheet" href="busradarneo.css?v=637a73f872">
+<link rel="stylesheet" href="busradarneo.css?v=b8f26b70fa">
 </head>
 <body>
 <div id="karte" aria-label="Karte von Münster"></div>
@@ -80,7 +80,10 @@
       <button type="button" class="zuruecksetzen">Auswahl zurücksetzen</button>
       <button type="button" class="merken">Favorit hinzufügen</button>
     </div>
-    <div class="raster" id="raster-betreiber"></div>
+    <h3 id="titel-betreiber">Betreiber</h3>
+    <div class="raster" id="raster-betreiber" role="group" aria-labelledby="titel-betreiber"></div>
+    <h3 id="titel-antrieb">Antrieb</h3>
+    <div class="raster" id="raster-antrieb" role="group" aria-labelledby="titel-antrieb"></div>
   </div>
   <div role="tabpanel" id="tab-inhalt-fahrzeuge" aria-labelledby="tab-fahrzeuge" hidden></div>
   <div role="tabpanel" id="tab-inhalt-favoriten" aria-labelledby="tab-favoriten" hidden></div>
@@ -108,6 +111,6 @@
 <div id="meldung" role="alert" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="busradarneo.js?v=0236782a15" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
+<script src="busradarneo.js?v=b49bc9beac" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
 </body>
 </html>
