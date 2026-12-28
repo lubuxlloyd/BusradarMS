@@ -50,7 +50,7 @@
     <button type="button" role="radio" data-ansicht="live" aria-checked="false" tabindex="-1">Live</button>
     <button type="button" role="radio" data-ansicht="gps" aria-checked="false" tabindex="-1">GPS</button>
   </div>
-  <button type="button" id="standort" aria-label="Auf meine Position zentrieren">
+  <button type="button" id="standort" aria-label="Meine Position anzeigen" aria-pressed="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="kern" cx="12" cy="12" r="2.8"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>
   </button>
 </div>
@@ -108,6 +108,6 @@
 <div id="meldung" role="alert" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="busradarneo.js?v=4bdd33dc42" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
+<script src="busradarneo.js?v=6487290cd7" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
 </body>
 </html>

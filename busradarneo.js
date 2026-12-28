@@ -1412,7 +1412,7 @@ ansichtTasten.forEach((taste, i) => {
 });
 
 // Eigene Position: Der Standort wird erst nach dem ersten Tipp abgefragt und verlaesst das Geraet nicht.
-// Danach laeuft der blaue Punkt mit; zentriert wird nur beim Tippen.
+// Danach laeuft der blaue Punkt mit, die Karte bleibt stehen. Der naechste Tipp entfernt ihn wieder (oder bricht die Suche ab).
 const standortTaste = document.getElementById('standort');
 let standortBeobachter = null, standortMarker = null, standortOrt = null, standortZentrieren = false;
 function zentriereStandort() {
@@ -1430,29 +1430,35 @@ function beobachteStandort() {
       standortMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(standortOrt).addTo(karte);
     } else standortMarker.setLngLat(standortOrt);
     standortTaste.classList.add('an');
+    standortTaste.setAttribute('aria-pressed', 'true');
     if (standortZentrieren) zentriereStandort();
   }, (fehler) => {
     const verweigert = fehler.code === 1;
     if (!verweigert && !standortZentrieren) return;   // kurzer Aussetzer: Punkt bleibt an der letzten Stelle
-    beendeStandort();
-    if (standortMarker) { standortMarker.remove(); standortMarker = null; }
-    standortOrt = null;
-    standortTaste.classList.remove('an', 'sucht');
-    if (standortZentrieren) {
+    const gesucht = standortZentrieren;
+    entferneStandort();
+    if (gesucht) {
       zeigeKurz(verweigert ? 'Standort nicht freigegeben. Bitte in den Einstellungen des Browsers erlauben.' : 'Eigene Position konnte nicht ermittelt werden');
     }
-    standortZentrieren = false;
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
 }
 function beendeStandort() {
   if (standortBeobachter !== null) navigator.geolocation.clearWatch(standortBeobachter);
   standortBeobachter = null;
 }
+function entferneStandort() {
+  beendeStandort();
+  if (standortMarker) { standortMarker.remove(); standortMarker = null; }
+  standortOrt = null;
+  standortZentrieren = false;
+  standortTaste.classList.remove('an', 'sucht');
+  standortTaste.setAttribute('aria-pressed', 'false');
+}
 standortTaste.addEventListener('click', () => {
   if (!karte) return;
   if (!navigator.geolocation) { zeigeKurz('Dieser Browser kann die eigene Position nicht ermitteln'); return; }
+  if (standortOrt || standortZentrieren) { entferneStandort(); return; }
   standortZentrieren = true;
-  if (standortOrt && standortBeobachter !== null) { zentriereStandort(); return; }
   standortTaste.classList.add('sucht');
   beobachteStandort();
 });
