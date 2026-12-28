@@ -220,7 +220,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e7e2; }
 #tab-inhalt-fahrzeuge li { border-bottom: .5px solid #c3c7cc; }   /* Haarlinie */
 #tab-inhalt-fahrzeuge p { margin: 0; padding: 24px 16px; color: #5c6168; text-align: center; }
 #tab-inhalt-fahrzeuge button {
-  display: grid; grid-template-columns: 58px 1fr auto; column-gap: 8px; align-items: center; width: 100%; min-height: 30px; padding: 3px 12px;
+  display: grid; grid-template-columns: 58px 1fr auto; column-gap: 8px; align-items: center; width: 100%; min-height: 30px; padding: 7px 12px;
   text-align: left; font-size: 13px; line-height: 1.15;
 }
 #tab-inhalt-fahrzeuge button:active { background: #f0f1f2; }
