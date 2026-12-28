@@ -48,6 +48,25 @@ addEventListener('resize', passeTitelAn);
 aktualisiereTitelzeile();
 setInterval(aktualisiereTitelzeile, 1000);
 
+// Insider: Wer das Konfetti gefunden hat, bekommt einen Cookie mit dem Zeitpunkt (Millisekunden) und den Stern in der Titelzeile.
+// Nur Insider sehen Wagennummern und Fahrzeug-IDs, alle anderen ???
+const INSIDER_COOKIE = 'busradar_insider';
+let insider = false;
+const nurInsider = (text) => (insider ? text : '???');
+function insiderSeit() {
+  const wert = document.cookie.split('; ').find((c) => c.startsWith(INSIDER_COOKIE + '='))?.slice(INSIDER_COOKIE.length + 1);
+  return /^\d+$/.test(wert || '') ? +wert : 0;
+}
+function merkeInsider(zeit) {
+  document.cookie = `${INSIDER_COOKIE}=${zeit}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${400 * 24 * 3600}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+  zeigeInsider();
+}
+function zeigeInsider() {
+  insider = insiderSeit() > 0;
+  document.getElementById('insider-stern').toggleAttribute('hidden', !insider);
+}
+if (insiderSeit()) merkeInsider(insiderSeit());   // Ablaufdatum bei jedem Start verlaengern, der Zeitpunkt bleibt
+
 // Vollbild-Taste, nur unter Android und ChromeOS (iOS kann Webseiten nicht ins Vollbild schalten)
 if (/Android|CrOS/.test(navigator.userAgent) && document.fullscreenEnabled) {
   const taste = document.getElementById('vollbild');
@@ -787,8 +806,9 @@ let fahrzeugeStand = '', fahrzeugGewaehlt = false;
 function zeichneFahrzeuge() {
   const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(id), antrieb: antriebe.get(id) || '' }))
     .filter((f) => linienWahl.hat(f.linie) && betreiberWahl.hat(f.firma) && antriebPasst(f.antrieb))
-    .sort((a, b) => !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
-  const stand = JSON.stringify(liste);
+    .sort((a, b) => (insider ? 0 : vergleicheLinien(a.linie, b.linie) || a.ziel.localeCompare(b.ziel))   // ohne Nummern nach Linien
+      || !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
+  const stand = JSON.stringify([insider, liste]);
   if (stand === fahrzeugeStand) return;
   fahrzeugeStand = stand;
   const inhalt = document.getElementById('tab-inhalt-fahrzeuge');
@@ -804,11 +824,11 @@ function zeichneFahrzeuge() {
     const nummer = document.createElement('span'), text = document.createElement('span');
     knopf.type = 'button';
     nummer.className = f.wagen ? 'wagen' : 'kennung';
-    nummer.textContent = f.wagen || f.id;
+    nummer.textContent = nurInsider(f.wagen || f.id);
     const fahrt = document.createElement('b');
     fahrt.textContent = `Linie ${f.linie}: ${f.ziel}`;
     text.append(fahrt, document.createElement('br'), f.firma);
-    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}auf der Karte zeigen`);
+    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${insider ? nummer.textContent : 'ohne Nummer'}, ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}auf der Karte zeigen`);
     knopf.append(nummer, text);
     if (f.antrieb) {
       const antrieb = document.createElement('span');
@@ -1536,25 +1556,12 @@ function beobachteStandort() {
     }
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
 }
-// Insider: Wer das Konfetti gefunden hat, bekommt einen Cookie mit dem Zeitpunkt (Millisekunden) und den Stern in der Titelzeile
-const INSIDER_COOKIE = 'busradar_insider';
-function insiderSeit() {
-  const wert = document.cookie.split('; ').find((c) => c.startsWith(INSIDER_COOKIE + '='))?.slice(INSIDER_COOKIE.length + 1);
-  return /^\d+$/.test(wert || '') ? +wert : 0;
-}
-function merkeInsider(zeit) {
-  document.cookie = `${INSIDER_COOKIE}=${zeit}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${400 * 24 * 3600}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
-  zeigeInsider();
-}
-function zeigeInsider() {
-  document.getElementById('insider-stern').toggleAttribute('hidden', !insiderSeit());
-}
-if (insiderSeit()) merkeInsider(insiderSeit());   // Ablaufdatum bei jedem Start verlaengern, der Zeitpunkt bleibt
-
 let konfettiLaeuft = false;
 function lassKonfettiRegnen() {
   if (konfettiLaeuft) return;
   merkeInsider(Date.now());
+  zeichneLive();   // Nummern sofort zeigen
+  wendeFilterAn();
   konfettiLaeuft = true;
   const flaeche = document.createElement('canvas'), stift = flaeche.getContext('2d');
   const breite = innerWidth, hoehe = innerHeight, dichte = Math.min(2, devicePixelRatio || 1), dauer = 3500;
@@ -1675,7 +1682,7 @@ function zeichneLive() {
     l.prognose = m.fahrt ? prognose(l, m, jetzt) : null;
     l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
-    const zeilen = [wagen ? `Wagen: ${wagen}` : `Fahrzeug-ID: ${id}`];
+    const zeilen = [wagen ? `Wagen: ${nurInsider(wagen)}` : `Fahrzeug-ID: ${nurInsider(id)}`];
     if (l.abstand > CONFIG.verspaetungAb && isFinite(m.delay)) zeilen.push(verspaetung(m.delay));
     const antrieb = antriebe.get(id) || '', stand = JSON.stringify([m.ziel, zeilen, antrieb]);
     if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb); }
