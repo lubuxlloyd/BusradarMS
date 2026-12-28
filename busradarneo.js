@@ -1411,6 +1411,55 @@ ansichtTasten.forEach((taste, i) => {
   });
 });
 
+// Eigene Position: Der Standort wird erst nach dem ersten Tipp abgefragt und verlaesst das Geraet nicht.
+// Danach laeuft der blaue Punkt mit; zentriert wird nur beim Tippen.
+const standortTaste = document.getElementById('standort');
+let standortBeobachter = null, standortMarker = null, standortOrt = null, standortZentrieren = false;
+function zentriereStandort() {
+  standortZentrieren = false;
+  standortTaste.classList.remove('sucht');
+  karte.flyTo({ center: standortOrt, zoom: Math.max(karte.getZoom(), 15), duration: 1000 });
+}
+function beobachteStandort() {
+  if (standortBeobachter !== null) return;
+  standortBeobachter = navigator.geolocation.watchPosition((p) => {
+    standortOrt = [p.coords.longitude, p.coords.latitude];
+    if (!standortMarker) {
+      const el = document.createElement('div');
+      el.className = 'eigener-punkt';
+      standortMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(standortOrt).addTo(karte);
+    } else standortMarker.setLngLat(standortOrt);
+    standortTaste.classList.add('an');
+    if (standortZentrieren) zentriereStandort();
+  }, (fehler) => {
+    const verweigert = fehler.code === 1;
+    if (!verweigert && !standortZentrieren) return;   // kurzer Aussetzer: Punkt bleibt an der letzten Stelle
+    beendeStandort();
+    if (standortMarker) { standortMarker.remove(); standortMarker = null; }
+    standortOrt = null;
+    standortTaste.classList.remove('an', 'sucht');
+    if (standortZentrieren) {
+      zeigeKurz(verweigert ? 'Standort nicht freigegeben. Bitte in den Einstellungen des Browsers erlauben.' : 'Eigene Position konnte nicht ermittelt werden');
+    }
+    standortZentrieren = false;
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+}
+function beendeStandort() {
+  if (standortBeobachter !== null) navigator.geolocation.clearWatch(standortBeobachter);
+  standortBeobachter = null;
+}
+standortTaste.addEventListener('click', () => {
+  if (!karte) return;
+  if (!navigator.geolocation) { zeigeKurz('Dieser Browser kann die eigene Position nicht ermitteln'); return; }
+  standortZentrieren = true;
+  if (standortOrt && standortBeobachter !== null) { zentriereStandort(); return; }
+  standortTaste.classList.add('sucht');
+  beobachteStandort();
+});
+document.addEventListener('visibilitychange', () => {   // im Hintergrund keinen Standort abfragen
+  if (document.hidden) { if (standortOrt) beendeStandort(); } else if (standortOrt) beobachteStandort();
+});
+
 // Planmaessige Position, um die Verspaetung versetzt. Neue Verspaetungswerte gehen gleitend ein.
 function prognose(l, m, jetzt) {
   const gemeldet = Math.min(m.delay, CONFIG.liveMaxVerspaetung);   // hoehere Werte zaehlen nur bis zur Obergrenze
