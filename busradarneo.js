@@ -14,7 +14,7 @@ const CONFIG = {
   liveTakt: 30,            // Sekunden zwischen zwei Abfragen
   liveMaxVerspaetung: 300, // Sekunden: mehr Verspätung rechnet die Ansicht Live nicht ein
   liveGleiten: 10,         // Sekunden, in denen der rote Punkt zur neuen Position wandert
-  verspaetungAb: 100,      // Meter Abstand, ab denen das Popup die Verspätung nennt
+  verspaetungAb: 100,      // Meter Abstand, ab denen das Popup die Verspätung zeigt
   nichtImFilter: ['7'],    // Linien, die der Filter nicht anbietet
   konfettiOrt: [7.6184, 51.9420], konfettiUmkreis: 100,   // Laenge, Breite; Meter: Tipp auf den eigenen Punkt laesst hier Konfetti regnen
   umschaltDauer: 800,      // Millisekunden Bewegung beim Wechsel Fahrplan/Live/GPS
@@ -634,10 +634,11 @@ function busSymbol(antrieb, gelenkbus) {
     + (elektro ? '<path class="kabel" d="M10 9.5H7.5C4 9.5 3.6 11.2 3.6 14M2.2 17.5v2.6M5 17.5v2.6"/><path d="M1 13.6h5.2v2.9a1.4 1.4 0 0 1-1.4 1.4H2.4A1.4 1.4 0 0 1 1 16.5z"/>' : '')
     + `<g transform="translate(${links} 0)"><path fill-rule="evenodd" d="${gelenkbus ? GELENK_FORM : SOLO_FORM}"/>${raeder}</g></svg>`;
 }
-// Ziel, rechts oben das Bus-Symbol; darunter die Zeilen
-function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false) {
+// Ziel, rechts oben das Bus-Symbol; darunter links die Zeilen, rechts die Verspaetung in Minuten
+function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, spaet = 0) {
   info.className = 'info';
-  info.innerHTML = '<strong></strong>' + busSymbol(antrieb, gelenkbus);
+  info.innerHTML = '<strong></strong>' + busSymbol(antrieb, gelenkbus)
+    + (spaet ? `<span class="spaet" role="img" aria-label="${spaet} min Verspätung">+${spaet}</span>` : '');
   info.querySelector('strong').textContent = ziel;
   info.append(...zeilen.map((text) => {
     const zeile = document.createElement('span');
@@ -1496,11 +1497,6 @@ titelzeile.addEventListener('click', (e) => {
   } else letzterTipp = e.timeStamp;
 });
 
-function verspaetung(sekunden) {
-  const minuten = Math.round(Math.abs(sekunden) / 60);
-  if (!minuten) return 'Verspätung: unter 1 min';
-  return sekunden > 0 ? `Verspätung: ${minuten} min` : `Abweichung: ${minuten} min vor Plan`;
-}
 
 // Ansichten der gruenen Marker:
 //   fahrplan: planmaessige Position ohne Verspaetung
@@ -1712,9 +1708,9 @@ function zeichneLive() {
     l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
     const zeilen = insider ? [wagen ? `Wagen ${wagen}` : `Fahrzeug-ID ${id}`] : [];
-    if (l.abstand > CONFIG.verspaetungAb && isFinite(m.delay)) zeilen.push(verspaetung(m.delay));
-    const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus]);
-    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus); }
+    const spaet = l.abstand > CONFIG.verspaetungAb && m.delay > 0 ? Math.round(m.delay / 60) : 0;   // volle Minuten, Verfruehung zaehlt nicht
+    const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, spaet]);
+    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, spaet); }
   }
   zeichneAuswahl();
 }
