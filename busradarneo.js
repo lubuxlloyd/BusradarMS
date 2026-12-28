@@ -818,7 +818,7 @@ schieber.addEventListener('keydown', (e) => {
 let fahrzeugeStand = '', fahrzeugGewaehlt = false;
 function zeichneFahrzeuge() {
   if (!insider) return;   // der Tab ist dann ausgeblendet
-  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(id), antrieb: antriebe.get(id) || '' }))
+  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(id), antrieb: antriebe.get(id) || '', gelenkbus: gelenkbusse.has(id) }))
     .filter((f) => linienWahl.hat(f.linie) && betreiberWahl.hat(f.firma) && antriebPasst(f.antrieb))
     .sort((a, b) => !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
   const stand = JSON.stringify(liste);
@@ -841,14 +841,9 @@ function zeichneFahrzeuge() {
     const fahrt = document.createElement('b');
     fahrt.textContent = `Linie ${f.linie}: ${f.ziel}`;
     text.append(fahrt, document.createElement('br'), f.firma);
-    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}auf der Karte zeigen`);
+    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}${f.gelenkbus ? 'Gelenkbus, ' : ''}auf der Karte zeigen`);
     knopf.append(nummer, text);
-    if (f.antrieb) {
-      const antrieb = document.createElement('span');
-      antrieb.className = 'antrieb';
-      antrieb.innerHTML = f.antrieb === 'Elektro' ? BLATT : MOTOR;   // vorgelesen wird die Antriebsart ueber die Taste
-      knopf.append(antrieb);
-    }
+    knopf.insertAdjacentHTML('beforeend', busSymbol(f.antrieb, f.gelenkbus));   // vorgelesen wird die Antriebsart ueber die Taste
     knopf.addEventListener('click', () => zeigeFahrzeug(f.id));
     li.append(knopf);
     return li;
