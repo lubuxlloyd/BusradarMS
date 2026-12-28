@@ -1422,7 +1422,8 @@ ansichtTasten.forEach((taste, i) => {
 });
 
 // Eigene Position: Der Standort wird erst nach dem ersten Tipp abgefragt und verlaesst das Geraet nicht.
-// Danach laeuft der blaue Punkt mit, die Karte bleibt stehen. Der naechste Tipp entfernt ihn wieder (oder bricht die Suche ab).
+// Danach laeuft der blaue Punkt mit, die Karte bleibt stehen. Naechster Tipp: zurueck zur eigenen Position,
+// oder, wenn sie schon in der Mitte liegt, Punkt entfernen. Waehrend der Suche bricht ein Tipp sie ab.
 const standortTaste = document.getElementById('standort');
 let standortBeobachter = null, standortMarker = null, standortOrt = null, standortZentrieren = false;
 function zentriereStandort() {
@@ -1456,6 +1457,10 @@ function beendeStandort() {
   if (standortBeobachter !== null) navigator.geolocation.clearWatch(standortBeobachter);
   standortBeobachter = null;
 }
+function standortInMitte() {   // hoechstens 30 Pixel daneben, unabhaengig von der Zoomstufe
+  const punkt = karte.project(standortOrt), mitte = karte.project(karte.getCenter());
+  return Math.hypot(punkt.x - mitte.x, punkt.y - mitte.y) <= 30;
+}
 function entferneStandort() {
   beendeStandort();
   if (standortMarker) { standortMarker.remove(); standortMarker = null; }
@@ -1467,7 +1472,11 @@ function entferneStandort() {
 standortTaste.addEventListener('click', () => {
   if (!karte) return;
   if (!navigator.geolocation) { zeigeKurz('Dieser Browser kann die eigene Position nicht ermitteln'); return; }
-  if (standortOrt || standortZentrieren) { entferneStandort(); return; }
+  if (standortZentrieren) { entferneStandort(); return; }
+  if (standortOrt) {
+    if (standortInMitte()) entferneStandort(); else zentriereStandort();
+    return;
+  }
   standortZentrieren = true;
   standortTaste.classList.add('sucht');
   beobachteStandort();
