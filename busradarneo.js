@@ -647,6 +647,16 @@ function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false) {
   return info;
 }
 
+// Ragt ein eben geoeffnetes Popup seitlich ueber den Bildschirm, rueckt die Karte das fehlende Stueck nach
+function zeigeGanz(popup) {
+  requestAnimationFrame(() => {
+    if (!popup.isOpen()) return;
+    const r = popup.getElement().getBoundingClientRect(), rand = 8;
+    const x = r.left < rand ? r.left - rand : r.right > innerWidth - rand ? r.right - innerWidth + rand : 0;
+    if (x && !karte.isMoving()) karte.panBy([x, 0], { duration: 300 });   // nicht waehrend die Karte zum Bus faehrt
+  });
+}
+
 const marker = new Map();
 let markerFahrten = null;
 function zeichneBusse() {
@@ -669,8 +679,9 @@ function zeichneBusse() {
       el.textContent = fahrt.linie;
       el.classList.toggle('lang', fahrt.linie.length > 2);
       const ziel = fahrt.ziel || 'unbekannt';
-      const popup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 13, maxWidth: '220px', className: 'klein' })
+      const popup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 13, maxWidth: 'calc(100vw - 20px)', className: 'klein' })
         .setDOMContent(fuelleInfo(document.createElement('div'), ziel, ['Fahrt ohne Live-Daten']));
+      popup.on('open', () => zeigeGanz(popup));
       m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(ort).setPopup(popup).addTo(karte);
       el.setAttribute('role', 'button');
       el.setAttribute('aria-label', `Linie ${fahrt.linie} nach ${ziel}, laut Fahrplan`);
@@ -1673,8 +1684,8 @@ function zeichneLive() {
       const el = document.createElement('div');
       el.className = 'bus live';
       const info = document.createElement('div');
-      const popup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 18, maxWidth: '280px' }).setDOMContent(info);
-      popup.on('open', () => { ausgewaehlt = id; zeichneAuswahl(); });
+      const popup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 18, maxWidth: 'calc(100vw - 20px)' }).setDOMContent(info);
+      popup.on('open', () => { ausgewaehlt = id; zeichneAuswahl(); zeigeGanz(popup); });
       popup.on('close', () => { if (ausgewaehlt === id) { ausgewaehlt = null; zeichneAuswahl(); } });
       l = { el, info, von: m.ort, nach: m.ort, ab: jetzt };
       l.marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(m.ort).setPopup(popup).addTo(karte);

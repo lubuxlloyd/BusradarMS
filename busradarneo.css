@@ -121,8 +121,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--popup); }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--popup); }
 .info { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }   /* Ziel, Bus-Symbol */
-.info strong { font-weight: 700; overflow-wrap: break-word; min-width: 0; }
+.info strong { font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* einzeilig, das Popup wird so breit wie nötig */
 .info span { grid-column: 1 / -1; white-space: nowrap; margin-top: 3px; font-size: 13px; color: var(--text-leise); }
+@media (max-width: 350px) { .maplibregl-popup-content { font-size: 14px; } .info { column-gap: 8px; } }
 .bus-symbol { margin-top: 2px; fill: var(--motor); }
 .bus-symbol.elektro { fill: var(--blatt); }
 .bus-symbol .rad { stroke: var(--flaeche); stroke-width: 1.4; }
