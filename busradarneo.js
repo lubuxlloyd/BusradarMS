@@ -599,7 +599,8 @@ function position(fahrt, ms, klemmen = false) {
 }
 
 // Ueberschrift: Fahrziel, darunter weitere Zeilen
-function fuelleInfo(info, ziel, zeilen = []) {
+const BLATT = '<svg class="blatt" viewBox="0 0 24 24" role="img" aria-label="Elektrofahrzeug"><path class="flaeche" d="M20.5 3.5C11 3.5 4.5 7 4.5 13.5c0 4 2.8 6.5 6.5 6.5 7 0 9.5-7 9.5-16.5z"/><path class="ader" d="M3 21.5C6 16 10 12 15 9"/></svg>';
+function fuelleInfo(info, ziel, zeilen = [], elektro = false) {
   info.className = 'info';
   const titel = document.createElement('strong');
   titel.textContent = ziel;
@@ -608,6 +609,7 @@ function fuelleInfo(info, ziel, zeilen = []) {
     zeile.textContent = text;
     return zeile;
   }));
+  if (elektro && info.children[1]) info.children[1].insertAdjacentHTML('beforeend', BLATT);   // hinter der Wagennummer
   return info;
 }
 
@@ -733,7 +735,7 @@ function zeichneRaster(id, eintraege, wahl, mitAnzahl = true) {
 // Live gemeldete Fahrzeuge, die zur Auswahl von Linien und Betreibern passen
 let fahrzeugeStand = '', fahrzeugGewaehlt = false;
 function zeichneFahrzeuge() {
-  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(l.wagen) }))
+  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(l.wagen), antrieb: antriebe.get(id) || '' }))
     .filter((f) => linienWahl.hat(f.linie) && betreiberWahl.hat(f.firma))
     .sort((a, b) => !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
   const stand = JSON.stringify(liste);
@@ -754,8 +756,14 @@ function zeichneFahrzeuge() {
     nummer.className = f.wagen ? 'wagen' : 'kennung';
     nummer.textContent = f.wagen || f.id;
     text.textContent = `${f.firma}, Linie ${f.linie}: ${f.ziel}`;
-    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, ${text.textContent}, auf der Karte zeigen`);
+    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, ${text.textContent}, ${f.antrieb ? f.antrieb + ', ' : ''}auf der Karte zeigen`);
     knopf.append(nummer, text);
+    if (f.antrieb) {
+      const antrieb = document.createElement('span');
+      antrieb.className = 'antrieb';
+      antrieb.textContent = f.antrieb;
+      knopf.append(antrieb);
+    }
     knopf.addEventListener('click', () => zeigeFahrzeug(f.id));
     li.append(knopf);
     return li;
@@ -947,8 +955,8 @@ function oeffneSocket() {
 }
 
 // Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "antrieb": "Diesel" }, ... }; antrieb: "Diesel", "Elektro" oder leer (unbekannt).
-// Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin; Eintraege ohne Nummer werden ignoriert. Der Antrieb wird bisher nicht angezeigt.
-let wagennummern = new Map(), wagenAbruf = 0;
+// Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin; Eintraege ohne Nummer erscheinen mit ihrer Fahrzeug-ID.
+let wagennummern = new Map(), antriebe = new Map(), wagenAbruf = 0;
 async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
   const abruf = ++wagenAbruf;
   let ergebnis;
@@ -957,15 +965,19 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     const url = CONFIG.wagenUrl + (erzwingen ? '?neu=' + Date.now() : '');
     const antwort = await fetch(url, { cache: erzwingen ? 'reload' : 'no-store' });
     if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
-    const neu = new Map();
+    const neu = new Map(), neuAntriebe = new Map();
     for (const [id, eintrag] of Object.entries(await antwort.json())) {
       const nr = eintrag && typeof eintrag === 'object' ? eintrag.nummer : eintrag;
+      const angabe = String(eintrag?.antrieb ?? '').trim(), antrieb = { diesel: 'Diesel', elektro: 'Elektro' }[angabe.toLowerCase()];
+      if (antrieb) neuAntriebe.set(id.trim(), antrieb);
+      else if (angabe) console.warn(`wagennummern.json: Antrieb "${angabe}" bei ${id} ist weder Diesel noch Elektro`);
       const wert = String(nr ?? '').trim();
       if (/^\d{4}$/.test(wert)) neu.set(id.trim(), wert);
       else if (wert) console.warn(`wagennummern.json: "${wert}" bei ${id} ist nicht vierstellig`);
     }
     if (abruf !== wagenAbruf) return;   // inzwischen neuer Abruf gestartet
     wagennummern = neu;
+    antriebe = neuAntriebe;
     zeichneLive();
     wendeFilterAn();
     ergebnis = `${was} neu geladen (${neu.size} zugeordnet)`;
@@ -1544,8 +1556,8 @@ function zeichneLive() {
     setzeMarker(l);
     const zeilen = [wagen ? `Wagennummer: ${wagen}` : `Fahrzeug-ID: ${id}`];
     if (l.abstand > CONFIG.verspaetungAb && isFinite(m.delay)) zeilen.push(verspaetung(m.delay));
-    const stand = JSON.stringify([m.ziel, zeilen]);
-    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen); }
+    const elektro = antriebe.get(id) === 'Elektro', stand = JSON.stringify([m.ziel, zeilen, elektro]);
+    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, elektro); }
   }
   zeichneAuswahl();
 }

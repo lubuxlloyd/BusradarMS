@@ -103,6 +103,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e7e2; }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: rgba(255, 255, 255, .88); }
 .info strong { display: block; font-weight: 700; overflow-wrap: break-word; }
 .info span { display: block; white-space: nowrap; margin-top: 3px; font-size: 13px; color: #44494f; }
+.blatt { width: 15px; height: 15px; margin-left: 5px; vertical-align: -2.5px; }   /* Elektrofahrzeug */
+.blatt .flaeche { fill: #1a7f37; }
+.blatt .ader { fill: none; stroke: #1a7f37; stroke-width: 2; stroke-linecap: round; }
 
 #ansicht {   /* Umschalter Fahrplan / Live / GPS */
   box-sizing: border-box; height: 50px; padding: 3px; display: flex; gap: 2px;
@@ -212,13 +215,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e7e2; }
 #tab-inhalt-fahrzeuge li { border-bottom: .5px solid #c3c7cc; }   /* Haarlinie */
 #tab-inhalt-fahrzeuge p { margin: 0; padding: 24px 16px; color: #5c6168; text-align: center; }
 #tab-inhalt-fahrzeuge button {
-  display: grid; grid-template-columns: 58px 1fr; column-gap: 8px; align-items: center; width: 100%; min-height: 30px; padding: 3px 12px;
+  display: grid; grid-template-columns: 58px 1fr auto; column-gap: 8px; align-items: center; width: 100%; min-height: 30px; padding: 3px 12px;
   text-align: left; font-size: 13px; line-height: 1.15;
 }
 #tab-inhalt-fahrzeuge button:active { background: #f0f1f2; }
 #tab-inhalt-fahrzeuge .wagen {   /* bekannte Wagennummer im grünen Feld */
   justify-self: start; padding: 4px 8px; border-radius: 12px; background: #1a7f37; color: #fff; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
 }
+#tab-inhalt-fahrzeuge .antrieb { font-size: 11.5px; color: #5c6168; }
 #tab-inhalt-fahrzeuge .kennung { font-size: 11.5px; color: #5c6168; }
 
 #filter #tab-inhalt-favoriten { padding: 0; }
