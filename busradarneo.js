@@ -1177,7 +1177,7 @@ function zeichneFavoriten() {
   favoritenStand = stand;
   const hinweis = document.createElement('p'), ul = document.createElement('ul');
   hinweis.textContent = favoriten.length ? 'Antippen: anwenden · Zur Seite wischen: löschen · Am Griff ≡ ziehen: sortieren'
-    : 'Noch keine Favoriten. Stelle unter „Linien“ und „Betreiber“ einen Filter ein und tippe dort auf „Favorit hinzufügen“.';
+    : 'Noch keine Favoriten. Stelle unter „Linien“ und „Fahrzeuge“ einen Filter ein und tippe dort auf „Favorit hinzufügen“.';
   ul.append(...favoriten.map((f) => {
     const li = document.createElement('li'), knopf = document.createElement('button');
     const titel = document.createElement('b'), inhalt = document.createElement('small');
@@ -1554,7 +1554,7 @@ function zeichneLive() {
     l.prognose = m.fahrt ? prognose(l, m, jetzt) : null;
     l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
-    const zeilen = [wagen ? `Wagennummer: ${wagen}` : `Fahrzeug-ID: ${id}`];
+    const zeilen = [wagen ? `Wagen: ${wagen}` : `Fahrzeug-ID: ${id}`];
     if (l.abstand > CONFIG.verspaetungAb && isFinite(m.delay)) zeilen.push(verspaetung(m.delay));
     const elektro = antriebe.get(id) === 'Elektro', stand = JSON.stringify([m.ziel, zeilen, elektro]);
     if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, elektro); }
