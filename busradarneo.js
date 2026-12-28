@@ -650,15 +650,10 @@ function zeichneBusse() {
 // ---------------------------------------------------------------------------
 // Filter nach Linien, Betreibern und Antrieb
 // ---------------------------------------------------------------------------
-const BETREIBER = [   // Wagennummern von - bis
-  ['Stadtwerke', 1000, 5199], ['Westfalenbus', 5600, 5699], ['Erfmann', 5400, 5499], ['Schäpers', 5500, 5599],
-  ['Weilke', 6300, 6399], ['Theos Reisen', 5300, 5399], ['Rohlmann', 5700, 5799], ['Bils', 5200, 5299]
-];
+// Reihenfolge im Filter; welcher Wagen zu wem gehoert, steht in wagennummern.json. Weitere Namen von dort kommen hinten dazu
+const BETREIBER = ['Stadtwerke', 'Westfalenbus', 'Erfmann', 'Schäpers', 'Weilke', 'Theos Reisen', 'Rohlmann', 'Bils'];
 const OHNE_NUMMER = 'ohne Zuordnung', OHNE_LIVE = 'ohne Livedaten';
-function betreiberVon(wagen) {   // unbekannte Nummer oder Nummer ausserhalb aller Bereiche: ohne Zuordnung
-  const b = wagen && BETREIBER.find(([, von, bis]) => +wagen >= von && +wagen <= bis);
-  return b ? b[0] : OHNE_NUMMER;
-}
+const betreiberVon = (id) => wagenBetreiber.get(id) || OHNE_NUMMER;
 
 // Auswahl als Grundeinstellung plus Ausnahmen: neu startende Linien folgen der Grundeinstellung
 class Auswahl {
@@ -683,7 +678,7 @@ function linienImFahrplan() {
 }
 
 function wendeFilterAn() {
-  const linien = new Map(linienImFahrplan().map((l) => [l, 0])), betreiber = new Map([...BETREIBER.map(([n]) => n), OHNE_NUMMER, OHNE_LIVE].map((n) => [n, 0]));
+  const linien = new Map(linienImFahrplan().map((l) => [l, 0])), betreiber = new Map([...BETREIBER, ...wagenBetreiber.values(), OHNE_NUMMER, OHNE_LIVE].map((n) => [n, 0]));
   let gesamt = 0, sichtbar = 0;
   const pruefe = (linie, firma, antrieb, m) => {
     linien.set(linie, (linien.get(linie) || 0) + 1);
@@ -695,7 +690,7 @@ function wendeFilterAn() {
     if (weg && m.getPopup().isOpen()) m.getPopup().remove();
   };
   marker.forEach((m, fahrt) => pruefe(fahrt.linie, OHNE_LIVE, '', m));
-  liveMarker.forEach((l, id) => pruefe(l.linie, betreiberVon(l.wagen), antriebe.get(id), l.marker));
+  liveMarker.forEach((l, id) => pruefe(l.linie, betreiberVon(id), antriebe.get(id), l.marker));
   const text = `${sichtbar} von ${gesamt}`;
   if (filterAnzahl.textContent !== text) {
     filterAnzahl.textContent = text;
@@ -789,7 +784,7 @@ schieber.addEventListener('keydown', (e) => {
 // Live gemeldete Fahrzeuge, die zur Auswahl von Linien und Betreibern passen
 let fahrzeugeStand = '', fahrzeugGewaehlt = false;
 function zeichneFahrzeuge() {
-  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(l.wagen), antrieb: antriebe.get(id) || '' }))
+  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(id), antrieb: antriebe.get(id) || '' }))
     .filter((f) => linienWahl.hat(f.linie) && betreiberWahl.hat(f.firma) && antriebPasst(f.antrieb))
     .sort((a, b) => !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
   const stand = JSON.stringify(liste);
@@ -1008,9 +1003,9 @@ function oeffneSocket() {
   socket.onclose = () => { if (live.socket === socket) live.socket = null; };
 }
 
-// Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "antrieb": "Diesel" }, ... }; antrieb: "Diesel", "Elektro" oder leer (unbekannt).
-// Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin; Eintraege ohne Nummer erscheinen mit ihrer Fahrzeug-ID.
-let wagennummern = new Map(), antriebe = new Map(), wagenAbruf = 0;
+// Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel" }, ... }; antrieb: "Diesel", "Elektro" oder leer (unbekannt).
+// Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin (ohne Betreiber und Antrieb); Eintraege ohne Nummer erscheinen mit ihrer Fahrzeug-ID.
+let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), wagenAbruf = 0;
 async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
   const abruf = ++wagenAbruf;
   let ergebnis;
@@ -1019,9 +1014,11 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     const url = CONFIG.wagenUrl + (erzwingen ? '?neu=' + Date.now() : '');
     const antwort = await fetch(url, { cache: erzwingen ? 'reload' : 'no-store' });
     if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
-    const neu = new Map(), neuAntriebe = new Map();
+    const neu = new Map(), neuAntriebe = new Map(), neuBetreiber = new Map();
     for (const [id, eintrag] of Object.entries(await antwort.json())) {
       const nr = eintrag && typeof eintrag === 'object' ? eintrag.nummer : eintrag;
+      const firma = String(eintrag?.betreiber ?? '').trim();
+      if (firma) neuBetreiber.set(id.trim(), BETREIBER.find((n) => n.toLowerCase() === firma.toLowerCase()) || firma);
       const angabe = String(eintrag?.antrieb ?? '').trim(), antrieb = { diesel: 'Diesel', elektro: 'Elektro' }[angabe.toLowerCase()];
       if (antrieb) neuAntriebe.set(id.trim(), antrieb);
       else if (angabe) console.warn(`wagennummern.json: Antrieb "${angabe}" bei ${id} ist weder Diesel noch Elektro`);
@@ -1032,6 +1029,7 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     if (abruf !== wagenAbruf) return;   // inzwischen neuer Abruf gestartet
     wagennummern = neu;
     antriebe = neuAntriebe;
+    wagenBetreiber = neuBetreiber;
     zeichneLive();
     wendeFilterAn();
     ergebnis = `${was} neu geladen (${neu.size} zugeordnet)`;
