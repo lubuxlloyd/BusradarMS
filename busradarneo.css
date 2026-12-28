@@ -289,6 +289,24 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e7e2; }
 #filter #raster-e-linien button { min-height: 26px; padding: 0; border-radius: 5px; }
 #filter #raster-e-linien b { font-size: 11.5px; line-height: 1; }
 
+#antrieb-schieber {   /* Alle / Diesel / Elektro, unter den Betreibern */
+  position: relative; display: grid; grid-template-columns: repeat(3, 1fr); box-sizing: border-box; height: 44px; margin-top: 12px; padding: 3px;
+  border-radius: 22px; background: #e4e6e8; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+#antrieb-schieber:focus { outline: none; }
+#antrieb-schieber:focus-visible { outline: 3px solid #4a90d9; }
+#antrieb-schieber .knopf {
+  position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) / 3); border-radius: 19px; background: #1a7f37;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: transform .2s ease-out;
+}
+#antrieb-schieber.zieht .knopf { transition: none; }
+#antrieb-schieber span { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: #5c6168; pointer-events: none; }
+#antrieb-schieber span.an { color: #fff; }
+#antrieb-schieber svg { width: 18px; height: 18px; margin: 0; }
+#antrieb-schieber .an .flaeche { fill: #fff; }
+#antrieb-schieber .an .ader { stroke: #fff; }
+@media (prefers-reduced-motion: reduce) { #antrieb-schieber .knopf { transition: none; } }
+
 #live-hinweis {
   position: fixed; z-index: 2; left: calc(env(safe-area-inset-left) + 42px);   /* rechts neben dem Datenquellen-i */
   bottom: calc(env(safe-area-inset-bottom) + 68px); max-width: calc(100% - 52px); box-sizing: border-box;
