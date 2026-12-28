@@ -946,7 +946,8 @@ function oeffneSocket() {
   socket.onclose = () => { if (live.socket === socket) live.socket = null; };
 }
 
-// Externe Datei: { "FAHRZEUG-ID": "1234", ... }; leere Eintraege werden ignoriert
+// Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "antrieb": "Diesel" }, ... }; antrieb: "Diesel", "Elektro" oder leer (unbekannt).
+// Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin; Eintraege ohne Nummer werden ignoriert. Der Antrieb wird bisher nicht angezeigt.
 let wagennummern = new Map(), wagenAbruf = 0;
 async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
   const abruf = ++wagenAbruf;
@@ -957,7 +958,8 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     const antwort = await fetch(url, { cache: erzwingen ? 'reload' : 'no-store' });
     if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
     const neu = new Map();
-    for (const [id, nr] of Object.entries(await antwort.json())) {
+    for (const [id, eintrag] of Object.entries(await antwort.json())) {
+      const nr = eintrag && typeof eintrag === 'object' ? eintrag.nummer : eintrag;
       const wert = String(nr ?? '').trim();
       if (/^\d{4}$/.test(wert)) neu.set(id.trim(), wert);
       else if (wert) console.warn(`wagennummern.json: "${wert}" bei ${id} ist nicht vierstellig`);
