@@ -7,6 +7,7 @@ const CONFIG = {
   minZoom: 8,
   maxZoom: 19,
   stil: 'https://tiles.openfreemap.org/styles/liberty',
+  stilDunkel: 'https://tiles.openfreemap.org/styles/dark',   // wird in hellereKarte() besser lesbar gemacht
   fahrplanUrl: 'https://api.busradar.conterra.de/prod/stadtwerke_feed.zip',
   liveUrl: 'https://rest.busradar.conterra.de/prod/fahrzeuge',
   liveSocket: 'wss://websocket.busradar.conterra.de',   // Ersatz, falls liveUrl nicht erreichbar ist
@@ -23,6 +24,8 @@ const CONFIG = {
   wagenUrl: 'wagennummern.json',   // Zuordnung Fahrzeug-ID -> Wagennummer, liegt neben dieser Datei
   fahrplanMaxAlter: 24 * 3600 * 1000   // danach neu laden
 };
+
+const dunkel = matchMedia('(prefers-color-scheme: dark)');   // Dark Mode des Geraets
 
 // Titelzeile: immer Ortszeit Münster, unabhängig von der Zeitzone des Geräts
 const titelzeile = document.getElementById('titelzeile');
@@ -111,7 +114,7 @@ function starteKarte() {
   try {
     const karte = new maplibregl.Map({
       container: 'karte',
-      style: CONFIG.stil,
+      style: dunkel.matches ? CONFIG.stilDunkel : CONFIG.stil,
       center: CONFIG.zentrum,
       zoom: CONFIG.zoom,
       minZoom: CONFIG.minZoom,
@@ -1710,11 +1713,35 @@ function zeichneAuswahl() {
     features: zeigen ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [l.live, l.hier] } }] : []
   });
 }
+// Der dunkle Stil von OpenFreeMap ist fast schwarz auf schwarz: Strassen, Wasser und Namen aufhellen
+const DUNKLE_KARTE = {
+  background: { 'background-color': '#17191c' }, water: { 'fill-color': '#1d3044' }, waterway: { 'line-color': '#1d3044' },
+  landuse_park: { 'fill-color': '#1c2a21' }, building: { 'fill-color': '#212529', 'fill-outline-color': '#2d3237' },
+  highway_path: { 'line-color': '#3b4147' }, highway_minor: { 'line-color': '#383d43' },
+  highway_major_casing: { 'line-color': '#23272b' }, highway_major_inner: { 'line-color': '#50575f' }, highway_major_subtle: { 'line-color': '#50575f' },
+  highway_motorway_casing: { 'line-color': '#23272b' }, highway_motorway_inner: { 'line-color': '#6b6350' }, highway_motorway_subtle: { 'line-color': '#6b6350' },
+  railway: { 'line-color': '#474d54' }, railway_dashline: { 'line-color': '#24272b' },
+  water_name: { 'text-color': '#7fa3c7', 'text-halo-color': '#17191c' }
+};
+for (const id of ['highway_name_other', 'highway_name_motorway']) DUNKLE_KARTE[id] = { 'text-color': '#b4bbc3', 'text-halo-color': '#17191c' };
+for (const id of ['other', 'suburb', 'village', 'town', 'city', 'city_large', 'state']) DUNKLE_KARTE['place_' + id] = { 'text-color': '#d5dae0', 'text-halo-color': '#17191c' };
+function hellereKarte() {
+  for (const [id, farben] of Object.entries(DUNKLE_KARTE)) {
+    if (!karte.getLayer(id)) continue;   // Stil wurde geaendert
+    for (const [name, wert] of Object.entries(farben)) karte.setPaintProperty(id, name, wert);
+  }
+}
+dunkel.addEventListener('change', () => {
+  if (!karte) return;
+  stilBereit = false;   // bis der neue Stil geladen ist
+  karte.setStyle(dunkel.matches ? CONFIG.stilDunkel : CONFIG.stil, { diff: false });
+});
 if (karte) karte.on('style.load', () => {
+  if (dunkel.matches) hellereKarte();
   karte.addSource('auswahl', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   karte.addLayer({
     id: 'auswahl', type: 'line', source: 'auswahl',
-    paint: { 'line-color': '#d91e18', 'line-width': 3, 'line-dasharray': [2, 1.5] }
+    paint: { 'line-color': dunkel.matches ? '#ff5a52' : '#d91e18', 'line-width': 3, 'line-dasharray': [2, 1.5] }
   });
   stilBereit = true;
   zeichneAuswahl();
