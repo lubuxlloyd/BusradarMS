@@ -1707,7 +1707,7 @@ function zeichneLive() {
     l.prognose = m.fahrt ? prognose(l, m, jetzt) : null;
     l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
-    const zeilen = insider ? [wagen ? `Wagen ${wagen}` : `Fahrzeug-ID ${id}`] : [];
+    const zeilen = insider ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`] : [];
     const spaet = l.abstand > CONFIG.verspaetungAb && m.delay > 0 ? Math.round(m.delay / 60) : 0;   // volle Minuten, Verfruehung zaehlt nicht
     const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, spaet]);
     if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, spaet); }
