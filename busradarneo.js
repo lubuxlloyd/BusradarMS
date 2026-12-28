@@ -669,10 +669,15 @@ class Auswahl {
   setzeZurueck() { this.alle = true; this.ausnahmen.clear(); }
   get vollstaendig() { return this.alle && !this.ausnahmen.size; }
 }
-const linienWahl = new Auswahl(), betreiberWahl = new Auswahl(), antriebWahl = new Auswahl();
-const ANTRIEBE = ['Diesel', 'Elektro'];
-// Beide Antriebe gewaehlt: keine Einschraenkung. Sonst nur Fahrzeuge, deren Antrieb bekannt und gewaehlt ist
-const antriebPasst = (antrieb) => antriebWahl.vollstaendig || (!!antrieb && antriebWahl.hat(antrieb));
+const linienWahl = new Auswahl(), betreiberWahl = new Auswahl();   // betreiberWahl: alle Tasten im Tab Fahrzeuge
+const BETREIBER_TASTEN = [...BETREIBER.map(([n]) => n), OHNE_NUMMER, OHNE_LIVE], ANTRIEBE = ['Diesel', 'Elektro'];
+// Betreiber und Antrieb liegen in einem Raster. Sind von einer Art gar keine Tasten an, entscheidet allein die andere.
+// Beide Antriebe an schraenkt nicht ein, dann bleiben auch Fahrzeuge mit unbekanntem Antrieb sichtbar.
+function fahrzeugPasst(firma, antrieb) {
+  const firmen = BETREIBER_TASTEN.some((n) => betreiberWahl.hat(n)), an = ANTRIEBE.filter((n) => betreiberWahl.hat(n));
+  if (!firmen) return an.includes(antrieb);
+  return betreiberWahl.hat(firma) && (an.length !== 1 || an[0] === antrieb);
+}
 const filterAnzahl = document.getElementById('filter-anzahl');
 const filterTaste = document.getElementById('filter-taste'), filterPopup = document.getElementById('filter');
 const filterTabs = [...filterPopup.querySelectorAll('[role=tab]')];
@@ -683,14 +688,13 @@ function linienImFahrplan() {
 }
 
 function wendeFilterAn() {
-  const linien = new Map(linienImFahrplan().map((l) => [l, 0])), betreiber = new Map([...BETREIBER.map(([n]) => n), OHNE_NUMMER, OHNE_LIVE].map((n) => [n, 0]));
-  const antriebZahl = new Map(ANTRIEBE.map((n) => [n, 0]));
+  const linien = new Map(linienImFahrplan().map((l) => [l, 0])), betreiber = new Map([...BETREIBER_TASTEN, ...ANTRIEBE].map((n) => [n, 0]));
   let gesamt = 0, sichtbar = 0;
   const pruefe = (linie, firma, antrieb, m) => {
     linien.set(linie, (linien.get(linie) || 0) + 1);
     betreiber.set(firma, betreiber.get(firma) + 1);
-    if (antrieb) antriebZahl.set(antrieb, antriebZahl.get(antrieb) + 1);
-    const weg = !linienWahl.hat(linie) || !betreiberWahl.hat(firma) || !antriebPasst(antrieb);
+    if (antrieb) betreiber.set(antrieb, betreiber.get(antrieb) + 1);
+    const weg = !linienWahl.hat(linie) || !fahrzeugPasst(firma, antrieb);
     gesamt++;
     if (!weg) sichtbar++;
     m.getElement().classList.toggle('weg', weg);
@@ -704,15 +708,14 @@ function wendeFilterAn() {
     filterTaste.setAttribute('aria-label', `Busse filtern, ${text} werden angezeigt`);
   }
   for (const l of CONFIG.nichtImFilter) linien.delete(l);
-  filterTaste.classList.toggle('aktiv', [...linien.keys()].some((n) => !linienWahl.hat(n)) || [...betreiber.keys()].some((n) => !betreiberWahl.hat(n)) || !antriebWahl.vollstaendig);
+  filterTaste.classList.toggle('aktiv', [...linien.keys()].some((n) => !linienWahl.hat(n)) || [...betreiber.keys()].some((n) => !betreiberWahl.hat(n)));
   if (!filterPopup.open) return;
   const sortiert = [...linien].sort((a, b) => vergleicheLinien(a[0], b[0])), istE = ([l]) => l.startsWith('E');
   zeichneRaster('raster-linien', sortiert.filter((l) => !istE(l)), linienWahl);
   zeichneRaster('raster-e-linien', sortiert.filter(istE), linienWahl, false);
   zeichneRaster('raster-betreiber', [...betreiber], betreiberWahl);
-  zeichneRaster('raster-antrieb', [...antriebZahl], antriebWahl);
   document.querySelector('#tab-inhalt-linien .zuruecksetzen').disabled = linienWahl.vollstaendig;
-  document.querySelector('#tab-inhalt-betreiber .zuruecksetzen').disabled = betreiberWahl.vollstaendig && antriebWahl.vollstaendig;
+  document.querySelector('#tab-inhalt-betreiber .zuruecksetzen').disabled = betreiberWahl.vollstaendig;
   zeichneFahrzeuge();
   zeichneFavoriten();
 }
@@ -743,7 +746,7 @@ function zeichneRaster(id, eintraege, wahl, mitAnzahl = true) {
 let fahrzeugeStand = '', fahrzeugGewaehlt = false;
 function zeichneFahrzeuge() {
   const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(l.wagen), antrieb: antriebe.get(id) || '' }))
-    .filter((f) => linienWahl.hat(f.linie) && betreiberWahl.hat(f.firma) && antriebPasst(f.antrieb))
+    .filter((f) => linienWahl.hat(f.linie) && fahrzeugPasst(f.firma, f.antrieb))
     .sort((a, b) => !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
   const stand = JSON.stringify(liste);
   if (stand === fahrzeugeStand) return;
@@ -811,7 +814,7 @@ filterTabs.forEach((tab, i) => {
 waehleTab(document.getElementById('tab-linien'));
 for (const [id, wahl] of [['linien', linienWahl], ['betreiber', betreiberWahl]]) {
   document.querySelector(`#tab-inhalt-${id} .umkehren`).addEventListener('click', () => { wahl.kehreUm(); wendeFilterAn(); });
-  document.querySelector(`#tab-inhalt-${id} .zuruecksetzen`).addEventListener('click', () => { wahl.setzeZurueck(); if (wahl === betreiberWahl) antriebWahl.setzeZurueck(); wendeFilterAn(); });
+  document.querySelector(`#tab-inhalt-${id} .zuruecksetzen`).addEventListener('click', () => { wahl.setzeZurueck(); wendeFilterAn(); });
 }
 filterTaste.addEventListener('click', () => {
   filterPopup.showModal();
@@ -1130,7 +1133,6 @@ beiLangemDruck(titelzeile, () => { letzterTipp = -Infinity; oeffneListe(); });
 beiLangemDruck(filterTaste, () => {
   linienWahl.setzeZurueck();
   betreiberWahl.setzeZurueck();
-  antriebWahl.setzeZurueck();
   wendeFilterAn();
   zeigeKurz('Alle Filter zurückgesetzt');
 });
@@ -1138,21 +1140,24 @@ beiLangemDruck(filterTaste, () => {
 // ---------------------------------------------------------------------------
 // Favoriten: gespeicherte Filtereinstellungen in einem Cookie
 // ---------------------------------------------------------------------------
-// Aufbau: Titel~Linien~Betreiber~Antrieb|Titel~... (Antrieb fehlt, wenn nicht eingeschraenkt); Auswahl: + (alle ausser) oder - (nur) und Namen, mit Punkt getrennt
+// Aufbau: Titel~Linien~Betreiber und Antrieb|Titel~...; Auswahl: + (alle ausser) oder - (nur) und Namen, mit Punkt getrennt
 const FAVORITEN_COOKIE = 'busradar_favoriten', COOKIE_MAX = 3900;   // Browser erlauben rund 4096 Zeichen
 const kodiere = (t) => encodeURIComponent(t).replace(/[~.]/g, (z) => (z === '~' ? '%7E' : '%2E'));
 const auswahlText = (w) => (w.alle ? '+' : '-') + [...w.ausnahmen].sort(vergleicheLinien).map(kodiere).join('.');
-const mitAntrieb = (f) => !!f.antrieb && f.antrieb !== '+';
-const favoritText = (f) => [kodiere(f.titel), f.linien, f.betreiber, ...(mitAntrieb(f) ? [f.antrieb] : [])].join('~');
-const jetzigeWahl = () => ({ linien: auswahlText(linienWahl), betreiber: auswahlText(betreiberWahl), antrieb: auswahlText(antriebWahl) });
+const favoritText = (f) => [kodiere(f.titel), f.linien, f.betreiber].join('~');
+const jetzigeWahl = () => ({ linien: auswahlText(linienWahl), betreiber: auswahlText(betreiberWahl) });
 
 function liesFavoriten() {
   const roh = document.cookie.split('; ').find((c) => c.startsWith(FAVORITEN_COOKIE + '='));
   if (!roh) return [];
   return roh.slice(FAVORITEN_COOKIE.length + 1).split('|').filter(Boolean).flatMap((teil) => {
     try {
-      const [titel, linien, betreiber, antrieb = '+'] = teil.split('~');
-      return [linien, betreiber, antrieb].every((t) => /^[+-]/.test(t)) ? [{ titel: decodeURIComponent(titel), linien, betreiber, antrieb }] : [];
+      let [titel, linien, betreiber, antrieb] = teil.split('~');
+      if (/^\+./.test(antrieb || '')) {   // kurzzeitig war der Antrieb ein eigenes Feld: "+Diesel" hiess nur Elektro
+        const aus = antrieb.slice(1).split('.'), dazu = betreiber[0] === '+' ? aus : ANTRIEBE.filter((n) => !aus.includes(n));
+        betreiber = betreiber[0] + [...betreiber.slice(1).split('.').filter(Boolean), ...dazu].sort(vergleicheLinien).join('.');
+      }
+      return /^[+-]/.test(linien) && /^[+-]/.test(betreiber) ? [{ titel: decodeURIComponent(titel), linien, betreiber }] : [];
     } catch (e) { return []; }   // beschaedigter Eintrag
   });
 }
@@ -1178,12 +1183,7 @@ function beschreibeAuswahl(text) {
   const namen = text.slice(1).split('.').filter(Boolean).map(decodeURIComponent).join(', ');
   return text[0] === '+' ? (namen ? 'alle außer ' + namen : 'alle') : (namen ? 'nur ' + namen : 'keine');
 }
-function beschreibeAntrieb(text) {
-  const wahl = new Auswahl();
-  stelleEin(wahl, text);
-  return ANTRIEBE.filter((n) => wahl.hat(n)).map((n) => 'nur ' + n).join(', ') || 'keiner';
-}
-const beschreibeFavorit = (f) => `Linien: ${beschreibeAuswahl(f.linien)} · Betreiber: ${beschreibeAuswahl(f.betreiber)}${mitAntrieb(f) ? ' · Antrieb: ' + beschreibeAntrieb(f.antrieb) : ''}`;
+const beschreibeFavorit = (f) => `Linien: ${beschreibeAuswahl(f.linien)} · Fahrzeuge: ${beschreibeAuswahl(f.betreiber)}`;
 
 function zeichneFavoriten() {
   const wahl = jetzigeWahl(), stand = JSON.stringify([favoriten, wahl]);
@@ -1198,14 +1198,13 @@ function zeichneFavoriten() {
     const zeile = document.createElement('div'), griff = document.createElement('button');
     knopf.type = griff.type = 'button';
     knopf.className = 'favorit';
-    knopf.setAttribute('aria-pressed', f.linien === wahl.linien && f.betreiber === wahl.betreiber && (f.antrieb || '+') === wahl.antrieb);
+    knopf.setAttribute('aria-pressed', f.linien === wahl.linien && f.betreiber === wahl.betreiber);
     titel.textContent = f.titel;
     inhalt.textContent = beschreibeFavorit(f);
     knopf.append(titel, inhalt);
     knopf.addEventListener('click', () => {
       stelleEin(linienWahl, f.linien);
       stelleEin(betreiberWahl, f.betreiber);
-      stelleEin(antriebWahl, f.antrieb || '+');
       wendeFilterAn();
       filterPopup.close();   // richtet die Karte auf die Auswahl aus
     });
