@@ -623,15 +623,21 @@ function position(fahrt, ms, klemmen = false) {
 // Ueberschrift: Fahrziel, darunter weitere Zeilen
 const BLATT = '<svg class="blatt" viewBox="0 0 24 24" role="img" aria-label="Elektrofahrzeug"><path class="flaeche" d="M20.5 3.5C11 3.5 4.5 7 4.5 13.5c0 4 2.8 6.5 6.5 6.5 7 0 9.5-7 9.5-16.5z"/><path class="ader" d="M3 21.5C6 16 10 12 15 9"/></svg>';
 const MOTOR = '<svg class="motor" viewBox="0 0 24 24" role="img" aria-label="Dieselfahrzeug"><path class="flaeche" d="M7 8h7.5l2 2.2H18V13h1.5v-2.2H22v7.4h-2.5V16H18v1.8L15.8 20H9.5L7 17.5H5V10h2z"/><path class="ader" d="M10.5 8V5M7 5h7M2.5 10.5v6.5M2.5 13.800H5"/></svg>';
-const RAD = (x) => `<circle class="rad" cx="${x}" cy="12.8" r="2.6"/>`;
-const BUS = '<svg class="bus-symbol" viewBox="0 0 26 16" width="23" height="14" role="img" aria-label="Bus"><path fill-rule="evenodd" d="M2.5 1H23a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2.5A1.5 1.5 0 0 1 2.5 1zM3 3.5v4h4v-4zM8.5 3.5v4h4v-4zM14 3.5v4h4v-4zM19.5 3.5v4h3.5v-4z"/>'
-  + RAD(7) + RAD(19) + '</svg>';
-const GELENKBUS = '<svg class="bus-symbol" viewBox="0 0 42 16" width="37" height="14" role="img" aria-label="Gelenkbus"><path fill-rule="evenodd" d="M2.5 1H17v12H2a1 1 0 0 1-1-1V2.5A1.5 1.5 0 0 1 2.5 1zM3 3.5v4h5v-4zM10 3.5v4h5v-4zM18 2h1v10h-1zM20 2h1v10h-1zM22 2h1v10h-1zM24 1h15a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H24zM25.5 3.5v4h4v-4zM31 3.5v4h3.5v-4zM36 3.5v4h3v-4z"/>'
-  + RAD(8) + RAD(28) + RAD(36) + '</svg>';
-// Bus-Symbol und Ziel, rechts oben der Antrieb; darunter die Zeilen
+const SOLO_FORM = 'M2.5 1H23a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2.5A1.5 1.5 0 0 1 2.5 1zM3 3.5v4h4v-4zM8.5 3.5v4h4v-4zM14 3.5v4h4v-4zM19.5 3.5v4h3.5v-4z';
+const GELENK_FORM = 'M2.5 1H17v12H2a1 1 0 0 1-1-1V2.5A1.5 1.5 0 0 1 2.5 1zM3 3.5v4h5v-4zM10 3.5v4h5v-4zM18 2h1v10h-1zM20 2h1v10h-1zM22 2h1v10h-1zM24 1h15a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H24zM25.5 3.5v4h4v-4zM31 3.5v4h3.5v-4zM36 3.5v4h3v-4z';
+// Bus oder Gelenkbus, grau; Elektrobusse gruen und mit einem Stecker, der hinten am Kabel baumelt
+function busSymbol(antrieb, gelenkbus) {
+  const elektro = antrieb === 'Elektro', links = elektro ? 8 : 0, breite = (gelenkbus ? 42 : 26) + links, hoehe = elektro ? 21 : 16;
+  const name = (elektro ? 'Elektro' : antrieb) + (gelenkbus ? (antrieb ? '-Gelenkbus' : 'Gelenkbus') : (antrieb ? 'bus' : 'Bus'));
+  const raeder = (gelenkbus ? [8, 28, 36] : [7, 19]).map((x) => `<circle class="rad" cx="${x}" cy="12.8" r="2.6"/>`).join('');
+  return `<svg class="bus-symbol${elektro ? ' elektro' : ''}" viewBox="0 0 ${breite} ${hoehe}" width="${breite}" height="${hoehe}" role="img" aria-label="${name}">`
+    + (elektro ? '<path class="kabel" d="M10 9.5H7.5C4 9.5 3.6 11.2 3.6 14M2.2 17.5v2.6M5 17.5v2.6"/><path d="M1 13.6h5.2v2.9a1.4 1.4 0 0 1-1.4 1.4H2.4A1.4 1.4 0 0 1 1 16.5z"/>' : '')
+    + `<g transform="translate(${links} 0)"><path fill-rule="evenodd" d="${gelenkbus ? GELENK_FORM : SOLO_FORM}"/>${raeder}</g></svg>`;
+}
+// Ziel, rechts oben das Bus-Symbol; darunter die Zeilen
 function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false) {
   info.className = 'info';
-  info.innerHTML = (gelenkbus ? GELENKBUS : BUS) + '<strong></strong>' + (antrieb ? (antrieb === 'Elektro' ? BLATT : MOTOR) : '');
+  info.innerHTML = '<strong></strong>' + busSymbol(antrieb, gelenkbus);
   info.querySelector('strong').textContent = ziel;
   info.append(...zeilen.map((text) => {
     const zeile = document.createElement('span');
