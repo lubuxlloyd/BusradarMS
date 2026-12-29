@@ -37,7 +37,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 #titelzeile { -webkit-touch-callout: none; }
 
 #titelzeile { position: relative; }
-#kalender-stand { margin-top: 2px; font-size: 11px; color: var(--text-leise); overflow-wrap: anywhere; }   /* übergangsweise, zum Prüfen des Kalenders */
 #insider-stern {   /* kleiner goldener Stern auf der rechten unteren Ecke der Titelzeile, Tipp beendet den Insider-Status */
   position: absolute; bottom: -7px; right: -6px; width: 18px; height: 18px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation;
 }

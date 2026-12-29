@@ -1781,7 +1781,7 @@ const liveMarker = new Map();
 // Fahrzeug aus einem Google-Kalender hervorheben: Steht dort gerade ein Termin mit Wagennummer (oder Fahrzeug-ID) im Titel,
 // bekommt dieser Bus fuer alle Besucher einen goldenen Rand. Kalender-ID und API-Schluessel stehen in kalender.json;
 // der Kalender muss oeffentlich sein. Ohne Angaben dort passiert nichts.
-let kalender = null, kalenderTermine = [], kalenderFehler = '';
+let kalender = null, kalenderTermine = [];
 async function ladeKalender() {
   try {
     kalender ??= await fetch('kalender.json', { cache: 'no-cache' }).then((a) => (a.ok ? a.json() : {}));
@@ -1796,31 +1796,14 @@ async function ladeKalender() {
       const grund = await antwort.json().then((a) => a.error?.message, () => '');
       throw new Error([`HTTP ${antwort.status}`, grund].filter(Boolean).join(': '));
     }
-    kalenderFehler = '';
     kalenderTermine = ((await antwort.json()).items || []).map((t) => ({
-      titel: String(t.summary || 'ohne Titel').trim(),
       nummern: String(t.summary || '').toUpperCase().match(/[A-Z0-9]+/g) || [],
       bis: t.end?.dateTime ? Date.parse(t.end.dateTime) : Infinity   // ganztaegig: bis der Kalender ihn nicht mehr meldet
     }));
     zeichneLive();
   } catch (e) {   // z. B. offline: letzter Stand gilt bis zum Ende des Termins
     console.warn('Kalender:', e);
-    kalenderFehler = e.message;
   }
-  zeigeKalenderStand();
-}
-// Uebergangsweise: zeigt unter dem Titel, was der Kalender gerade meldet
-function zeigeKalenderStand() {
-  const feld = document.getElementById('kalender-stand');
-  if (!kalender?.kalenderId || !kalender?.schluessel) { feld.hidden = true; return; }
-  const jetzt = Date.now(), teile = kalenderTermine.filter((t) => t.bis > jetzt).flatMap((t) => {
-    const busse = t.nummern.filter((n) => /^\d{4}$/.test(n) || wagennummern.has(n) || live.fahrzeuge.has(n));
-    if (!busse.length) return [`Termin „${t.titel}“ ohne Wagennummer`];
-    return busse.map((n) => `${n} (${[...liveMarker].some(([id, l]) => id === n || l.wagen === n) ? 'unterwegs' : 'keine Livedaten'})`);
-  });
-  const text = 'Kalender: ' + [...(teile.length ? teile : kalenderFehler ? [] : ['kein laufender Termin']), ...(kalenderFehler ? ['Fehler, ' + kalenderFehler] : [])].join(', ');
-  if (feld.textContent !== text) feld.textContent = text;
-  feld.hidden = false;
 }
 
 function zeichneLive() {
@@ -1940,7 +1923,6 @@ if (karte) {
   setInterval(() => {
     zeichneLive();
     zeichneBusse();
-    zeigeKalenderStand();
     const neu = betriebstag(0).datum;   // nach Mitternacht den neuen Tag berechnen
     if (neu !== tag) { tag = neu; starteFahrplan(); }
   }, 1000);
