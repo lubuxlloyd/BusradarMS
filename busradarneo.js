@@ -865,9 +865,9 @@ function zeichneFahrzeuge() {
     const fahrt = document.createElement('b');
     fahrt.textContent = `${f.linie}: ${f.ziel}`;
     text.append(fahrt, document.createElement('br'), f.firma);
-    if (f.details.length) {
+    for (const zeile of f.details) {
       const details = document.createElement('small');
-      details.textContent = f.details.join(' · ');
+      details.textContent = zeile;
       text.append(details);
     }
     knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, Linie ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}${f.gelenkbus ? 'Gelenkbus, ' : ''}${f.details.map((d) => d + ', ').join('')}auf der Karte zeigen`);
@@ -1081,7 +1081,7 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
       const nr = eintrag && typeof eintrag === 'object' ? eintrag.nummer : eintrag;
       if (/gelenk/i.test(eintrag?.fahrzeugtyp)) neuGelenk.add(id.trim());   // Gelenkbus, Gelenkwagen
       const [hersteller, modell, kennzeichen, baujahr] = ['hersteller', 'modell', 'kennzeichen', 'baujahr'].map((feld) => String(eintrag?.[feld] ?? '').trim());
-      const details = [[hersteller, modell].filter(Boolean).join(' '), [kennzeichen, baujahr && 'Baujahr ' + baujahr].filter(Boolean).join(' · ')].filter(Boolean);
+      const details = [[hersteller, modell].filter(Boolean).join(' '), [kennzeichen, baujahr && 'Baujahr ' + baujahr].filter(Boolean).join(', ')].filter(Boolean);
       if (details.length) neuDetails.set(id.trim(), details);   // bis zu zwei Zeilen
       const firma = String(eintrag?.betreiber ?? '').trim();
       if (firma) neuBetreiber.set(id.trim(), BETREIBER.find((n) => n.toLowerCase() === firma.toLowerCase()) || firma);
