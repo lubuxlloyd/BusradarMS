@@ -842,7 +842,7 @@ schieber.addEventListener('keydown', (e) => {
 let fahrzeugeStand = '', fahrzeugGewaehlt = false;
 function zeichneFahrzeuge() {
   if (!insider) return;   // der Tab ist dann ausgeblendet
-  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(id), antrieb: antriebe.get(id) || '', gelenkbus: gelenkbusse.has(id) }))
+  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(id), antrieb: antriebe.get(id) || '', gelenkbus: gelenkbusse.has(id), details: wagenDetails.get(id) || [] }))
     .filter((f) => linienWahl.hat(f.linie) && betreiberWahl.hat(f.firma) && antriebPasst(f.antrieb))
     .sort((a, b) => !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
   const stand = JSON.stringify(liste);
@@ -865,7 +865,12 @@ function zeichneFahrzeuge() {
     const fahrt = document.createElement('b');
     fahrt.textContent = `${f.linie}: ${f.ziel}`;
     text.append(fahrt, document.createElement('br'), f.firma);
-    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, Linie ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}${f.gelenkbus ? 'Gelenkbus, ' : ''}auf der Karte zeigen`);
+    if (f.details.length) {
+      const details = document.createElement('small');
+      details.textContent = f.details.join(' · ');
+      text.append(details);
+    }
+    knopf.setAttribute('aria-label', `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}, Linie ${fahrt.textContent}, ${f.firma}, ${f.antrieb ? f.antrieb + ', ' : ''}${f.gelenkbus ? 'Gelenkbus, ' : ''}${f.details.map((d) => d + ', ').join('')}auf der Karte zeigen`);
     knopf.append(nummer, text);
     knopf.insertAdjacentHTML('beforeend', busSymbol(f.antrieb, f.gelenkbus));   // vorgelesen wird die Antriebsart ueber die Taste
     knopf.addEventListener('click', () => zeigeFahrzeug(f.id));
@@ -1058,9 +1063,11 @@ function oeffneSocket() {
   socket.onclose = () => { if (live.socket === socket) live.socket = null; };
 }
 
-// Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen" }, ... }; fahrzeugtyp: "Gelenkbus" aendert das Symbol im Popup; antrieb: "Diesel", "Elektro" oder leer (unbekannt).
+// Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen",
+//   "hersteller": "", "modell": "", "kennzeichen": "", "baujahr": "" }, ... }
+// fahrzeugtyp: "Gelenkbus" aendert das Symbol; antrieb: "Diesel", "Elektro" oder leer (unbekannt); leere Angaben werden nicht angezeigt.
 // Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin (ohne Betreiber und Antrieb); Eintraege ohne Nummer erscheinen mit ihrer Fahrzeug-ID.
-let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), gelenkbusse = new Set(), wagenAbruf = 0;
+let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), gelenkbusse = new Set(), wagenDetails = new Map(), wagenAbruf = 0;
 async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
   const abruf = ++wagenAbruf;
   let ergebnis;
@@ -1069,10 +1076,13 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     const url = CONFIG.wagenUrl + (erzwingen ? '?neu=' + Date.now() : '');
     const antwort = await fetch(url, { cache: erzwingen ? 'reload' : 'no-store' });
     if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
-    const neu = new Map(), neuAntriebe = new Map(), neuBetreiber = new Map(), neuGelenk = new Set();
+    const neu = new Map(), neuAntriebe = new Map(), neuBetreiber = new Map(), neuGelenk = new Set(), neuDetails = new Map();
     for (const [id, eintrag] of Object.entries(await antwort.json())) {
       const nr = eintrag && typeof eintrag === 'object' ? eintrag.nummer : eintrag;
       if (/gelenk/i.test(eintrag?.fahrzeugtyp)) neuGelenk.add(id.trim());   // Gelenkbus, Gelenkwagen
+      const [hersteller, modell, kennzeichen, baujahr] = ['hersteller', 'modell', 'kennzeichen', 'baujahr'].map((feld) => String(eintrag?.[feld] ?? '').trim());
+      const details = [[hersteller, modell].filter(Boolean).join(' '), [kennzeichen, baujahr && 'Baujahr ' + baujahr].filter(Boolean).join(' · ')].filter(Boolean);
+      if (details.length) neuDetails.set(id.trim(), details);   // bis zu zwei Zeilen
       const firma = String(eintrag?.betreiber ?? '').trim();
       if (firma) neuBetreiber.set(id.trim(), BETREIBER.find((n) => n.toLowerCase() === firma.toLowerCase()) || firma);
       const angabe = String(eintrag?.antrieb ?? '').trim(), antrieb = { diesel: 'Diesel', elektro: 'Elektro' }[angabe.toLowerCase()];
@@ -1087,6 +1097,7 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     antriebe = neuAntriebe;
     wagenBetreiber = neuBetreiber;
     gelenkbusse = neuGelenk;
+    wagenDetails = neuDetails;
     zeichneLive();
     wendeFilterAn();
     ergebnis = `${was} neu geladen (${neu.size} zugeordnet)`;
@@ -1719,7 +1730,7 @@ function zeichneLive() {
     l.prognose = m.fahrt ? prognose(l, m, jetzt) : null;
     l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
-    const zeilen = insider ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`] : [];
+    const zeilen = insider ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`, ...(wagenDetails.get(id) || [])] : [];
     const spaet = l.abstand > CONFIG.verspaetungAb && m.delay > 0 ? Math.round(m.delay / 60) : 0;   // volle Minuten, Verfruehung zaehlt nicht
     const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, spaet]);
     if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, spaet); }
