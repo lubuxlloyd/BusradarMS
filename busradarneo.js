@@ -660,14 +660,47 @@ function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, sp
   return info;
 }
 
-// Ragt ein eben geoeffnetes Popup seitlich ueber den Bildschirm, rueckt die Karte das fehlende Stueck nach
-function zeigeGanz(popup) {
-  requestAnimationFrame(() => {
-    if (!popup.isOpen()) return;
-    const r = popup.getElement().getBoundingClientRect(), rand = 8;
-    const x = r.left < rand ? r.left - rand : r.right > innerWidth - rand ? r.right - innerWidth + rand : 0;
-    if (x && !karte.isMoving()) karte.panBy([x, 0], { duration: 300 });   // nicht waehrend die Karte zum Bus faehrt
-  });
+// Ausgewaehlten Bus in der Mitte halten, solange sein Popup offen ist. Karte und Marker gleiten gemeinsam zwischen den
+// sekuendlichen Positionen, der Bus steht dadurch ruhig. Verschieben der Karte beendet das bis zur naechsten Auswahl.
+let folge = null, folgeBild = 0, beruehrt = false, folgeRuheBis = 0;
+const wenigerBewegung = matchMedia('(prefers-reduced-motion: reduce)');
+function folgeBus(m) {
+  folge = { m, exakt: null, von: null, nach: null, hier: null, ab: 0, dauer: 0, versatz: null, versatzAb: 0 };
+  cancelAnimationFrame(folgeBild);
+  folgeBild = requestAnimationFrame(folgeSchritt);
+}
+function folgeSchritt() {
+  const f = folge;
+  if (!f) return;
+  if (!f.m.getPopup().isOpen()) { folge = null; return; }
+  folgeBild = requestAnimationFrame(folgeSchritt);
+  const jetzt = performance.now(), exakt = f.m.busOrt;
+  if (exakt !== f.exakt) {   // neue Position: von der gezeigten aus hingleiten
+    f.von = f.hier || exakt; f.nach = f.exakt = exakt; f.ab = jetzt;
+    f.dauer = umschaltAnteil < 1 || wenigerBewegung.matches ? 0 : 1000;
+  }
+  const u = f.dauer ? Math.min(1, (jetzt - f.ab) / f.dauer) : 1;
+  f.hier = [f.von[0] + u * (f.nach[0] - f.von[0]), f.von[1] + u * (f.nach[1] - f.von[1])];
+  f.m.setLngLat(f.hier);
+  // Laufende Gesten und Kamerafahrten nicht abbrechen, danach sanft zur Mitte zurueck
+  if (beruehrt || jetzt < folgeRuheBis || karte.isMoving()) { f.versatz = null; return; }
+  const mitte = karte.getCenter();
+  if (!f.versatz) { f.versatz = [mitte.lng - f.hier[0], mitte.lat - f.hier[1]]; f.versatzAb = jetzt; }
+  const t = wenigerBewegung.matches ? 1 : Math.min(1, (jetzt - f.versatzAb) / 600), rest = 1 - easeInOut(t);
+  const ziel = [f.hier[0] + rest * f.versatz[0], f.hier[1] + rest * f.versatz[1]];
+  const p = karte.project(ziel), q = karte.project(mitte);
+  if (Math.hypot(p.x - q.x, p.y - q.y) > .4) karte.jumpTo({ center: ziel });
+}
+if (karte) {
+  // Schon ab der Beruehrung stillhalten, sonst erkennt MapLibre Wischen, Zoomen und Doppeltipp nicht mehr
+  const flaeche = document.getElementById('karte');
+  const los = () => { beruehrt = false; folgeRuheBis = performance.now() + 400; };
+  flaeche.addEventListener('touchstart', () => { beruehrt = true; }, { capture: true, passive: true });
+  flaeche.addEventListener('mousedown', () => { beruehrt = true; }, true);
+  for (const art of ['touchend', 'touchcancel']) addEventListener(art, (e) => { if (beruehrt && !e.touches.length) los(); }, { capture: true, passive: true });
+  addEventListener('mouseup', () => { if (beruehrt) los(); }, true);
+  flaeche.addEventListener('wheel', () => { folgeRuheBis = performance.now() + 400; }, { capture: true, passive: true });
+  karte.on('dragstart', (e) => { if (!(e.originalEvent?.touches?.length > 1)) folge = null; });   // Zoomen mit zwei Fingern zaehlt nicht
 }
 
 const marker = new Map();
@@ -685,7 +718,7 @@ function zeichneBusse() {
     let m = marker.get(fahrt);
     if (!ort) {
       if (m) { m.remove(); marker.delete(fahrt); }
-    } else if (m) m.setLngLat(ort);
+    } else if (m) { m.busOrt = ort; m.setLngLat(ort); }
     else {
       const el = document.createElement('div');
       el.className = 'bus';
@@ -694,10 +727,11 @@ function zeichneBusse() {
       const ziel = fahrt.ziel || 'unbekannt';
       const popup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 13, maxWidth: 'calc(100vw - 20px)', className: 'klein' })
         .setDOMContent(fuelleInfo(document.createElement('div'), ziel, ['Fahrt ohne Live-Daten']));
-      popup.on('open', () => zeigeGanz(popup));
+      popup.on('open', () => folgeBus(marker.get(fahrt)));
       m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(ort).setPopup(popup).addTo(karte);
       el.setAttribute('role', 'button');
       el.setAttribute('aria-label', `Linie ${fahrt.linie} nach ${ziel}, laut Fahrplan`);
+      m.busOrt = ort;
       marker.set(fahrt, m);
     }
   }
@@ -1536,6 +1570,7 @@ function setzeMarker(l) {
   const ziel = ansicht === 'gps' || !l.soll ? l.live : ansicht === 'live' ? l.prognose : l.soll;
   const a = l.abOrt && umschaltAnteil < 1 ? l.abOrt : null;   // waehrend des Umschaltens von dort unterwegs
   l.hier = a ? [a[0] + umschaltAnteil * (ziel[0] - a[0]), a[1] + umschaltAnteil * (ziel[1] - a[1])] : ziel;
+  l.marker.busOrt = l.hier;
   l.marker.setLngLat(l.hier);
 }
 const ansichtTasten = [...document.querySelectorAll('#ansicht button')];
@@ -1707,7 +1742,7 @@ function zeichneLive() {
       el.className = 'bus live';
       const info = document.createElement('div');
       const popup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 18, maxWidth: 'calc(100vw - 20px)' }).setDOMContent(info);
-      popup.on('open', () => { ausgewaehlt = id; zeichneAuswahl(); zeigeGanz(popup); });
+      popup.on('open', () => { ausgewaehlt = id; zeichneAuswahl(); folgeBus(l.marker); });
       popup.on('close', () => { if (ausgewaehlt === id) { ausgewaehlt = null; zeichneAuswahl(); } });
       l = { el, info, von: m.ort, nach: m.ort, ab: jetzt };
       l.marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(m.ort).setPopup(popup).addTo(karte);
