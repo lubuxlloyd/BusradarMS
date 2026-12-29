@@ -1862,7 +1862,9 @@ function zeichneLive() {
       l.el.setAttribute('aria-label', `Linie ${m.linie} nach ${m.ziel}`);
       // Die Schnittstelle liefert derzeit einen Code statt der aufgedruckten Wagennummer
     }
-    l.el.classList.toggle('markiert', markiert.has(id) || (!!wagen && markiert.has(wagen)));
+    const mein = markiert.has(id) || (!!wagen && markiert.has(wagen));
+    l.el.classList.toggle('markiert', mein);
+    l.info.toggleAttribute('data-markiert', mein);   // faerbt das ganze Popup
     const u = Math.min(1, (jetzt - l.ab) / (CONFIG.liveGleiten * 1000));
     const hier = [l.von[0] + u * (l.nach[0] - l.von[0]), l.von[1] + u * (l.nach[1] - l.von[1])];
     if (m.ort[0] !== l.nach[0] || m.ort[1] !== l.nach[1]) {   // sanft zur neuen Position gleiten

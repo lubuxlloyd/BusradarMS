@@ -347,6 +347,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 .bus.live.markiert {   /* Fahrzeug aus dem Kalender */
   background: #ffe04d; color: #5b3410; border: 3px solid #f5b800; z-index: 2; animation: markiert 1.8s ease-in-out infinite alternate;
 }
+.maplibregl-popup:has([data-markiert]) {   /* sein Popup: gelb mit brauner Schrift, in hell und dunkel gleich */
+  --popup: rgba(255, 224, 77, .94); --flaeche: #ffe04d; --text: #3d2309; --text-leise: #5b3410; --motor: #6b5a3a; --blatt: #14662c; --rot: #b3120c;
+}
 @keyframes markiert { from { box-shadow: 0 0 0 2px rgba(245, 184, 0, .35), 0 1px 3px rgba(0, 0, 0, .4); } to { box-shadow: 0 0 0 8px rgba(245, 184, 0, .35), 0 1px 3px rgba(0, 0, 0, .4); } }
 @media (prefers-reduced-motion: reduce) { .bus.live.markiert { animation: none; box-shadow: 0 0 0 5px rgba(245, 184, 0, .4); } }
 
