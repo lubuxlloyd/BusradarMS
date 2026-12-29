@@ -1778,6 +1778,31 @@ function prognose(l, m, jetzt) {
 }
 
 const liveMarker = new Map();
+// Fahrzeug aus einem Google-Kalender hervorheben: Steht dort gerade ein Termin mit Wagennummer (oder Fahrzeug-ID) im Titel,
+// bekommt dieser Bus fuer alle Besucher einen goldenen Rand. Kalender-ID und API-Schluessel stehen in kalender.json;
+// der Kalender muss oeffentlich sein. Ohne Angaben dort passiert nichts.
+let kalender = null, kalenderTermine = [];
+async function ladeKalender() {
+  try {
+    kalender ??= await fetch('kalender.json', { cache: 'no-cache' }).then((a) => (a.ok ? a.json() : {}));
+    const id = String(kalender.kalenderId ?? '').trim(), schluessel = String(kalender.schluessel ?? '').trim();
+    if (!id || !schluessel) return;
+    const jetzt = Date.now(), anfrage = new URLSearchParams({
+      key: schluessel, singleEvents: 'true', timeMin: new Date(jetzt).toISOString(), timeMax: new Date(jetzt + 1000).toISOString(),
+      fields: 'items(summary,end)'
+    });
+    const antwort = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(id)}/events?${anfrage}`, { cache: 'no-store' });
+    if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+    kalenderTermine = ((await antwort.json()).items || []).map((t) => ({
+      nummern: String(t.summary || '').toUpperCase().match(/[A-Z0-9]+/g) || [],
+      bis: t.end?.dateTime ? Date.parse(t.end.dateTime) : Infinity   // ganztaegig: bis der Kalender ihn nicht mehr meldet
+    }));
+    zeichneLive();
+  } catch (e) {   // z. B. offline: letzter Stand gilt bis zum Ende des Termins
+    console.warn('Kalender:', e);
+  }
+}
+
 function zeichneLive() {
   if (!karte) return;
   if (verzeichnisVon !== plan.fahrten) ordneZu();
@@ -1785,6 +1810,7 @@ function zeichneLive() {
   for (const [id, l] of liveMarker) {
     if (!live.fahrzeuge.has(id)) { l.marker.remove(); liveMarker.delete(id); }
   }
+  const markiert = new Set(kalenderTermine.filter((t) => t.bis > jetzt).flatMap((t) => t.nummern));
   for (const [id, m] of live.fahrzeuge) {
     let l = liveMarker.get(id);
     if (!l) {
@@ -1808,6 +1834,7 @@ function zeichneLive() {
       l.el.setAttribute('aria-label', `Linie ${m.linie} nach ${m.ziel}`);
       // Die Schnittstelle liefert derzeit einen Code statt der aufgedruckten Wagennummer
     }
+    l.el.classList.toggle('markiert', markiert.has(id) || (!!wagen && markiert.has(wagen)));
     const u = Math.min(1, (jetzt - l.ab) / (CONFIG.liveGleiten * 1000));
     const hier = [l.von[0] + u * (l.nach[0] - l.von[0]), l.von[1] + u * (l.nach[1] - l.von[1])];
     if (m.ort[0] !== l.nach[0] || m.ort[1] !== l.nach[1]) {   // sanft zur neuen Position gleiten
@@ -1886,7 +1913,9 @@ if (karte) {
   ladeWagennummern(wurdeNeuGeladen(), 'Seite und Wagennummern');
   holeLive();
   setInterval(() => { if (!document.hidden) holeLive(); }, CONFIG.liveTakt * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { ladeWagennummern(); holeLive(); } });
+  ladeKalender();
+  setInterval(() => { if (!document.hidden) ladeKalender(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { ladeWagennummern(); holeLive(); ladeKalender(); } });
   let tag = betriebstag(0).datum;
   setInterval(() => {
     zeichneLive();
