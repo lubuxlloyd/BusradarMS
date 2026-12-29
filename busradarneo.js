@@ -664,13 +664,14 @@ const BLATT = '<svg class="blatt" viewBox="0 0 24 24" role="img" aria-label="Ele
 const MOTOR = '<svg class="motor" viewBox="0 0 24 24" role="img" aria-label="Dieselfahrzeug"><path class="flaeche" d="M7 8h7.5l2 2.2H18V13h1.5v-2.2H22v7.4h-2.5V16H18v1.8L15.8 20H9.5L7 17.5H5V10h2z"/><path class="ader" d="M10.5 8V5M7 5h7M2.5 10.5v6.5M2.5 13.800H5"/></svg>';
 const SOLO_FORM = 'M2.5 1H23a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2.5A1.5 1.5 0 0 1 2.5 1zM3 3.5v4h4v-4zM8.5 3.5v4h4v-4zM14 3.5v4h4v-4zM19.5 3.5v4h3.5v-4z';
 const GELENK_FORM = 'M2.5 1H13v12H2a1 1 0 0 1-1-1V2.5A1.5 1.5 0 0 1 2.5 1zM3 3.5v4h3.5v-4zM8 3.5v4h3.5v-4zM14 2h1v10h-1zM16 2h1v10h-1zM18 2h1v10h-1zM20 1h19a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H20zM21.5 3.5v4H25v-4zM26.5 3.5v4H30v-4zM31.5 3.5v4H35v-4zM36.5 3.5v4H39v-4z';
-// Bus oder Gelenkbus, grau; Elektrobusse gruen und mit einem Stecker, der hinten am Kabel baumelt
+// Bus oder Gelenkbus, grau; Elektrobusse gruen und mit einem Stecker, der hinten am Kabel baumelt; Dieselbusse mit einer kleinen Rauchwolke am Heck
 function busSymbol(antrieb, gelenkbus) {
-  const elektro = antrieb === 'Elektro', links = elektro ? 8 : 0, breite = (gelenkbus ? 42 : 26) + links, hoehe = elektro ? 21 : 16;
+  const elektro = antrieb === 'Elektro', diesel = antrieb === 'Diesel', links = elektro || diesel ? 8 : 0, breite = (gelenkbus ? 42 : 26) + links, hoehe = elektro ? 21 : 16;
   const name = (elektro ? 'Elektro' : antrieb) + (gelenkbus ? (antrieb ? '-Gelenkbus' : 'Gelenkbus') : (antrieb ? 'bus' : 'Bus'));
   const raeder = (gelenkbus ? [7, 25, 36] : [7, 19]).map((x) => `<circle class="rad" cx="${x}" cy="12.8" r="2.6"/>`).join('');
   return `<svg class="bus-symbol${elektro ? ' elektro' : ''}" viewBox="0 0 ${breite} ${hoehe}" width="${breite}" height="${hoehe}" role="img" aria-label="${name}">`
     + (elektro ? '<path class="kabel" d="M10 9.5H7.5C4 9.5 3.6 11.2 3.6 14M2.2 17.5v2.6M5 17.5v2.6"/><path d="M1 13.6h5.2v2.9a1.4 1.4 0 0 1-1.4 1.4H2.4A1.4 1.4 0 0 1 1 16.5z"/>' : '')
+    + (diesel ? '<g class="rauch"><circle cx="7.3" cy="11.8" r="1"/><circle cx="5" cy="9.9" r="1.5"/><circle cx="2.3" cy="6.6" r="1.8"/><circle cx="4.9" cy="6" r="2.1"/><circle cx="3.1" cy="4.2" r="1.8"/></g>' : '')
     + `<g transform="translate(${links} 0)"><path fill-rule="evenodd" d="${gelenkbus ? GELENK_FORM : SOLO_FORM}"/>${raeder}</g></svg>`;
 }
 // Ziel, rechts oben das Bus-Symbol; darunter links die Zeilen, rechts die Verspaetung in Minuten
