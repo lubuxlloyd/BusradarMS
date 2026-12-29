@@ -17,6 +17,7 @@ const CONFIG = {
   verspaetungAb: 100,      // Meter Abstand, ab denen das Popup die Verspätung zeigt
   nichtImFilter: ['7'],    // Linien, die der Filter nicht anbietet
   konfettiOrt: [7.6184, 51.9420], konfettiUmkreis: 100,   // Laenge, Breite; Meter: Tipp auf den eigenen Punkt laesst hier Konfetti regnen
+  naheUmkreis: 500,         // Meter um die eigene Position, in denen das Popup allen die Fahrzeugdetails zeigt
   umschaltDauer: 800,      // Millisekunden Bewegung beim Wechsel Fahrplan/Live/GPS
   abweichungAb: 100,       // Meter Abstand, ab denen roter Punkt und Linie erscheinen
   liveMaxAlter: 180,       // Sekunden, danach gilt eine Position als veraltet
@@ -52,7 +53,8 @@ aktualisiereTitelzeile();
 setInterval(aktualisiereTitelzeile, 1000);
 
 // Insider: Wer das Konfetti gefunden hat, bekommt einen Cookie mit dem Zeitpunkt (Millisekunden) und den Stern in der Titelzeile.
-// Nur Insider sehen die Fahrzeugliste sowie Wagennummern und Fahrzeug-IDs in den Popups
+// Nur Insider sehen die Fahrzeugliste sowie Wagennummern und Fahrzeug-IDs in den Popups;
+// diese Angaben im Popup erscheinen ausserdem allen, die geortet sind und den Bus in der Naehe haben (naheUmkreis)
 const INSIDER_COOKIE = 'busradar_insider';
 let insider = false;
 function insiderSeit() {
@@ -1768,7 +1770,8 @@ function zeichneLive() {
     l.prognose = m.fahrt ? prognose(l, m, jetzt) : null;
     l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
-    const zeilen = insider ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`, ...(wagenDetails.get(id) || [])] : [];
+    const nahe = !!standortOrt && meterZwischen(standortOrt, l.live) <= CONFIG.naheUmkreis;   // gemeldete Position des Busses
+    const zeilen = insider || nahe ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`, ...(wagenDetails.get(id) || [])] : [];
     const spaet = l.abstand > CONFIG.verspaetungAb && m.delay > 0 ? Math.round(m.delay / 60) : 0;   // volle Minuten, Verfruehung zaehlt nicht
     const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, spaet]);
     if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, spaet); }
