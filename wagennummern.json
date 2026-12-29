@@ -85,5 +85,6 @@
   "DBMN4IY": { "nummer": "2456", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2456", "baujahr": "" },
   "ZTHPOPY": { "nummer": "5502", "betreiber": "Schäpers", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-WS-5502", "baujahr": "" },
   "C3XSQNA": { "nummer": "2369", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2369", "baujahr": "" },
-  "36AVD6I": { "nummer": "2145", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2145", "baujahr": "" }
+  "36AVD6I": { "nummer": "2145", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2145", "baujahr": "" },
+  "SXGJNNY": { "nummer": "2146", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2146", "baujahr": "" }
 }
