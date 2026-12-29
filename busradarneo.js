@@ -26,7 +26,29 @@ const CONFIG = {
   fahrplanMaxAlter: 24 * 3600 * 1000   // danach neu laden
 };
 
-const dunkel = matchMedia('(prefers-color-scheme: dark)');   // Dark Mode des Geraets
+// Hell oder dunkel: richtet sich nach dem Geraet, bis man in der Titelzeile auf Uhrzeit und Symbol tippt.
+// Die eigene Wahl bleibt gespeichert. Tippt man zurueck auf das, was auch das Geraet vorgibt, gilt wieder dessen Einstellung
+const geraetDunkel = matchMedia('(prefers-color-scheme: dark)'), modusTaste = document.getElementById('modus');
+const dunkel = { get matches() { return document.documentElement.dataset.modus === 'dunkel'; } };
+function setzeModus(modus) {
+  const neu = modus !== document.documentElement.dataset.modus;
+  document.documentElement.dataset.modus = modus;
+  modusTaste.setAttribute('aria-label', modus === 'dunkel' ? 'Dunkles Design, zum hellen wechseln' : 'Helles Design, zum dunklen wechseln');
+  document.querySelector('meta[name=theme-color]').content = modus === 'dunkel' ? '#17191c' : '#e9e7e2';
+  if (neu) wechsleKartenstil();
+}
+const modusVomGeraet = () => (geraetDunkel.matches ? 'dunkel' : 'hell');
+function eigenerModus() { try { return localStorage.getItem('busradar_modus'); } catch (e) { return null; } }
+setzeModus(document.documentElement.dataset.modus);
+modusTaste.addEventListener('click', (e) => {
+  e.stopPropagation();   // zaehlt nicht als Tipp auf die Titelzeile
+  const modus = dunkel.matches ? 'hell' : 'dunkel';
+  try {
+    if (modus === modusVomGeraet()) localStorage.removeItem('busradar_modus'); else localStorage.setItem('busradar_modus', modus);
+  } catch (f) { /* Speicher gesperrt: gilt bis zum Neuladen */ }
+  setzeModus(modus);
+});
+geraetDunkel.addEventListener('change', () => { if (!eigenerModus()) setzeModus(modusVomGeraet()); });
 
 // Titelzeile: immer Ortszeit Münster, unabhängig von der Zeitzone des Geräts
 const titelzeile = document.getElementById('titelzeile');
@@ -39,8 +61,11 @@ const zeitFormat = new Intl.DateTimeFormat('de-DE', {
 });
 function aktualisiereTitelzeile() {
   const jetzt = new Date();
-  const text = `${datumFormat.format(jetzt)}, ${zeitFormat.format(jetzt)} Uhr`;
-  if (uhr.textContent !== text) { uhr.textContent = text; passeTitelAn(); }
+  const datum = `${datumFormat.format(jetzt)}, `, zeit = `${zeitFormat.format(jetzt)} Uhr`;
+  if (uhr.textContent === datum + zeit) return;
+  document.getElementById('datum').textContent = datum;
+  document.getElementById('zeit').textContent = zeit;
+  passeTitelAn();
 }
 // Ueberschrift immer einzeilig: Schrift so weit verkleinern, bis sie neben die Tasten passt
 function passeTitelAn() {
@@ -1895,11 +1920,11 @@ function hellereKarte() {
     for (const [name, wert] of Object.entries(farben)) karte.setPaintProperty(id, name, wert);
   }
 }
-dunkel.addEventListener('change', () => {
+function wechsleKartenstil() {
   if (!karte) return;
   stilBereit = false;   // bis der neue Stil geladen ist
   karte.setStyle(dunkel.matches ? CONFIG.stilDunkel : CONFIG.stil, { diff: false });
-});
+}
 if (karte) karte.on('style.load', () => {
   if (dunkel.matches) hellereKarte();
   karte.addSource('auswahl', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

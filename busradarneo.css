@@ -1,20 +1,20 @@
 /* Busradar Münster: Gestaltung der Seite busradarneo.html */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --grund: #e9e7e2; --flaeche: #fff; --popup: rgba(255, 255, 255, .88); --text: #1c1c1c; --text-leise: #5c6168; --text-blass: #7d838a; --text-aus: #a3a8ae;
   --taste: #e9eaec; --druck: #f0f1f2; --linie: #c9ccd1; --rahmen: #9aa0a7; --markierung: #444a52; --meldung: #222; --meldung-text: #fff;
   --blau: #1a73e8; --rot: #d91e18; --blatt: #1a7f37; --motor: #666b72;
 }
-@media (prefers-color-scheme: dark) {   /* folgt der Einstellung des Geräts; den Kartenstil wechselt das Skript */
-  :root {
-    --grund: #17191c; --flaeche: #24272b; --popup: rgba(36, 39, 43, .92); --text: #eceef0; --text-leise: #aeb5bd; --text-blass: #98a0a8; --text-aus: #6d747c;
-    --taste: #383c42; --druck: #2f3338; --linie: #454a51; --rahmen: #6d747c; --markierung: #c9ced4; --meldung: #eceef0; --meldung-text: #1c1c1c;
-    --blau: #6aa9ff; --rot: #ff6f66; --blatt: #46bd66; --motor: #a3aab2;
-  }
-  .maplibregl-ctrl-attrib.maplibregl-ctrl-attrib { background: var(--flaeche); color: var(--text); }
-  .maplibregl-ctrl-attrib.maplibregl-ctrl-attrib a { color: var(--blau); }
-  .maplibregl-ctrl-attrib-button { filter: invert(1); }   /* i-Symbol */
+/* Das Attribut setzt das Skript: Einstellung des Geräts oder eigene Wahl; es wechselt auch den Kartenstil */
+:root[data-modus='dunkel'] {
+  color-scheme: dark;
+  --grund: #17191c; --flaeche: #24272b; --popup: rgba(36, 39, 43, .92); --text: #eceef0; --text-leise: #aeb5bd; --text-blass: #98a0a8; --text-aus: #6d747c;
+  --taste: #383c42; --druck: #2f3338; --linie: #454a51; --rahmen: #6d747c; --markierung: #c9ced4; --meldung: #eceef0; --meldung-text: #1c1c1c;
+  --blau: #6aa9ff; --rot: #ff6f66; --blatt: #46bd66; --motor: #a3aab2;
 }
+[data-modus='dunkel'] .maplibregl-ctrl-attrib.maplibregl-ctrl-attrib { background: var(--flaeche); color: var(--text); }
+[data-modus='dunkel'] .maplibregl-ctrl-attrib.maplibregl-ctrl-attrib a { color: var(--blau); }
+[data-modus='dunkel'] .maplibregl-ctrl-attrib-button { filter: invert(1); }   /* i-Symbol */
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund); }
 #karte { position: fixed; inset: 0; }
 
@@ -75,6 +75,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 #tagesliste td:nth-child(3) { font-weight: 700; }
 #tagesliste tr.vorbei td { color: var(--text-blass); }
 #uhr { font-weight: 700; white-space: nowrap; }   /* Schriftgröße passt das Skript an die Breite an */
+#datum { white-space: pre; }
+#modus { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; touch-action: manipulation; }   /* Uhrzeit und Symbol: hell/dunkel */
+#modus::after { content: ''; position: absolute; inset: -9px -10px -4px -4px; }   /* größere Tippfläche */
+#modus:focus-visible { outline: 3px solid #4a90d9; border-radius: 3px; }
+#modus svg { display: none; width: 1.05em; height: 1.05em; margin-left: .35em; vertical-align: -.16em; }
+#modus .sonne { fill: #f0a500; stroke: #f0a500; stroke-width: 2.2; stroke-linecap: round; }
+#modus .mond { fill: #ffd978; }
+[data-modus='hell'] #modus .sonne, [data-modus='dunkel'] #modus .mond { display: inline-block; }
 #datenstand { margin-top: 2px; font: 400 min(11px, 2.6vw)/1.3 system-ui, sans-serif; color: var(--text-leise); }
 #vollbild {   /* nur unter Android und ChromeOS sichtbar */
   flex: none; margin-left: auto; width: 44px; min-height: 50px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 6px; background: var(--flaeche); color: var(--text); cursor: pointer;
