@@ -90,5 +90,6 @@
   "EYZOJ6A": { "nummer": "2076", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "VDL", "modell": "Citea", "kennzeichen": "MS-ST-2076", "baujahr": "" },
   "DJSECNY": { "nummer": "2178", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "VDL", "modell": "Citea", "kennzeichen": "MS-ST-2178", "baujahr": "" },
   "NNNMJNY": { "nummer": "5460", "betreiber": "Erfmann", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "Citaro C2", "kennzeichen": "ST-GE-860", "baujahr": "" },
-  "D3ZCM2A": { "nummer": "2353", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2353", "baujahr": "" }
+  "D3ZCM2A": { "nummer": "2353", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2353", "baujahr": "" },
+  "QK37P4A": { "nummer": "5501", "betreiber": "Schäpers", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "", "baujahr": "" }
 }
