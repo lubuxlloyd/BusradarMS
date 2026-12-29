@@ -17,7 +17,7 @@ const CONFIG = {
   verspaetungAb: 100,      // Meter Abstand, ab denen das Popup die Verspätung zeigt
   nichtImFilter: ['7'],    // Linien, die der Filter nicht anbietet
   konfettiOrt: [7.6184, 51.9420], konfettiUmkreis: 100,   // Laenge, Breite; Meter: Tipp auf den eigenen Punkt laesst hier Konfetti regnen
-  naheUmkreis: 500,         // Meter um die eigene Position, in denen das Popup allen die Fahrzeugdetails zeigt
+  naheUmkreis: 100,         // Meter um die eigene Position, in denen das Popup allen die Fahrzeugdetails zeigt
   umschaltDauer: 800,      // Millisekunden Bewegung beim Wechsel Fahrplan/Live/GPS
   abweichungAb: 100,       // Meter Abstand, ab denen roter Punkt und Linie erscheinen
   liveMaxAlter: 180,       // Sekunden, danach gilt eine Position als veraltet
@@ -1613,7 +1613,14 @@ ansichtTasten.forEach((taste, i) => {
 // Danach laeuft der blaue Punkt mit, die Karte bleibt stehen. Naechster Tipp: zurueck zur eigenen Position,
 // oder, wenn sie schon in der Mitte liegt, Punkt entfernen. Waehrend der Suche bricht ein Tipp sie ab.
 const standortTaste = document.getElementById('standort');
-let standortBeobachter = null, standortMarker = null, standortOrt = null, standortZentrieren = false;
+let standortBeobachter = null, standortMarker = null, standortKreis = null, standortOrt = null, standortZentrieren = false;
+// Kreis mit dem Umkreis fuer die Fahrzeugdetails; Durchmesser in Pixeln haengt von der Zoomstufe ab (Weltbreite 512 * 2^Zoom)
+function bemisseKreis() {
+  if (!standortKreis) return;
+  const meterJePixel = 40075016.7 * Math.cos(standortOrt[1] * Math.PI / 180) / (512 * 2 ** karte.getZoom());
+  standortKreis.getElement().style.width = standortKreis.getElement().style.height = 2 * CONFIG.naheUmkreis / meterJePixel + 'px';
+}
+if (karte) karte.on('zoom', bemisseKreis);
 function zentriereStandort() {
   standortZentrieren = false;
   standortTaste.classList.remove('sucht');
@@ -1624,11 +1631,15 @@ function beobachteStandort() {
   standortBeobachter = navigator.geolocation.watchPosition((p) => {
     standortOrt = [p.coords.longitude, p.coords.latitude];
     if (!standortMarker) {
+      const kreis = document.createElement('div');
+      kreis.className = 'eigener-kreis';
+      standortKreis = new maplibregl.Marker({ element: kreis, anchor: 'center' }).setLngLat(standortOrt).addTo(karte);
       const el = document.createElement('div');
       el.className = 'eigener-punkt';
       el.addEventListener('click', (e) => { e.stopPropagation(); lassKonfettiRegnen(); });
       standortMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(standortOrt).addTo(karte);
-    } else standortMarker.setLngLat(standortOrt);
+    } else { standortMarker.setLngLat(standortOrt); standortKreis.setLngLat(standortOrt); }
+    bemisseKreis();
     // nur dort antippbar, sonst wuerde der Punkt Busse darunter verdecken
     standortMarker.getElement().classList.toggle('antippbar', meterZwischen(standortOrt, CONFIG.konfettiOrt) <= CONFIG.konfettiUmkreis);
     standortTaste.classList.add('an');
@@ -1694,7 +1705,7 @@ function standortInMitte() {   // hoechstens 30 Pixel daneben, unabhaengig von d
 }
 function entferneStandort() {
   beendeStandort();
-  if (standortMarker) { standortMarker.remove(); standortMarker = null; }
+  if (standortMarker) { standortMarker.remove(); standortKreis.remove(); standortMarker = standortKreis = null; }
   standortOrt = null;
   standortZentrieren = false;
   standortTaste.classList.remove('an', 'sucht');

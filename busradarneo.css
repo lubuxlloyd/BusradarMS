@@ -194,6 +194,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
   box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; z-index: 2; pointer-events: none;
   background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(26, 115, 232, .5), 0 1px 5px rgba(0, 0, 0, .5);
 }
+.eigener-kreis {   /* Umkreis, in dem Popups Fahrzeugdetails zeigen; Größe setzt das Skript */
+  box-sizing: border-box; border-radius: 50%; z-index: 0; pointer-events: none; background: rgba(26, 115, 232, .1); border: 1.5px solid rgba(26, 115, 232, .45);
+}
+.eigener-kreis::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgba(26, 115, 232, .28); animation: pulsieren 2.4s ease-out infinite;
+}
+@keyframes pulsieren { from { transform: scale(.05); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .eigener-kreis::before { display: none; } }
 .eigener-punkt.antippbar { pointer-events: auto; cursor: pointer; }
 .eigener-punkt.antippbar::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* größere Tippfläche */
 .konfetti { position: fixed; inset: 0; z-index: 10; width: 100%; height: 100%; pointer-events: none; }
