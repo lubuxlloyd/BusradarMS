@@ -864,7 +864,10 @@ function zeichneFahrzeuge() {
     nummer.textContent = f.wagen || f.id;
     const fahrt = document.createElement('b');
     fahrt.textContent = `${f.linie}: ${f.ziel}`;
-    text.append(fahrt, document.createElement('br'), f.firma);
+    const firma = document.createElement('span');
+    firma.className = 'firma';
+    firma.textContent = f.firma;
+    text.append(fahrt, firma);
     for (const zeile of f.details) {
       const details = document.createElement('small');
       details.textContent = zeile;
