@@ -1273,18 +1273,55 @@ function schliesseBusPopups() {
 }
 document.addEventListener('click', (e) => { if (!e.target.closest('#karte, #ansicht')) schliesseBusPopups(); }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') schliesseBusPopups(); });
-function beiLangemDruck(el, aktion) {
+function beiLangemDruck(el, aktion, moeglich = () => true) {
   let timer = 0, ort = null;
   const ende = () => clearTimeout(timer);
   el.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     ort = [e.clientX, e.clientY];
     ende();
-    timer = setTimeout(() => { klickSperre = true; aktion(); }, 550);
+    timer = setTimeout(() => { if (moeglich()) { klickSperre = true; aktion(); } }, 550);
   });
   el.addEventListener('pointermove', (e) => { if (ort && Math.hypot(e.clientX - ort[0], e.clientY - ort[1]) > 10) ende(); });
   for (const art of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(art, ende);
   el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+// Insider: langer Druck auf einen gruenen Bus kopiert Wagennummer oder ID. Kopiert wird erst beim Loslassen,
+// denn nur dann erlauben Browser (vor allem Safari) den Zugriff auf die Zwischenablage
+function kopiereBeiLangemDruck(el, nummer) {
+  let text = null, ort = null;
+  beiLangemDruck(el, () => {
+    text = nummer();
+    navigator.vibrate?.(20);
+    zeigeKurz(`Loslassen kopiert ${text}`);
+  }, () => insider);
+  el.addEventListener('pointerdown', (e) => { text = null; ort = [e.clientX, e.clientY]; });
+  el.addEventListener('pointermove', (e) => {
+    if (text && Math.hypot(e.clientX - ort[0], e.clientY - ort[1]) > 25) { text = null; kurzmeldung.hidden = true; }   // doch Karte verschoben
+  });
+  for (const art of ['touchend', 'mouseup']) el.addEventListener(art, () => {
+    if (!text) return;
+    const t = text;
+    text = null;
+    kopiere(t).then((gut) => zeigeKurz(gut ? `${t} kopiert` : `Kopieren nicht möglich: ${t}`));
+  });
+}
+async function kopiere(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {   // aeltere Browser
+    const feld = document.createElement('textarea');
+    feld.value = text;
+    feld.readOnly = true;
+    feld.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+    document.body.append(feld);
+    feld.select();
+    let gut = false;
+    try { gut = document.execCommand('copy'); } catch (f) { /* bleibt false */ }
+    feld.remove();
+    return gut;
+  }
 }
 beiLangemDruck(titelzeile, () => { letzterTipp = -Infinity; oeffneListe(); });
 beiLangemDruck(filterTaste, () => {
@@ -1761,6 +1798,7 @@ function zeichneLive() {
       l.marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(m.ort).setPopup(popup).addTo(karte);
       el.setAttribute('role', 'button');
       liveMarker.set(id, l);
+      kopiereBeiLangemDruck(el, () => liveMarker.get(id)?.wagen || id);
     }
     const wagen = wagennummern.get(id) || (/^\d{4}$/.test(id) ? id : '');
     if (l.linie !== m.linie || l.ziel !== m.ziel || l.wagen !== wagen) {

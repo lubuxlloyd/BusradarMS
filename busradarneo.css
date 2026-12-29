@@ -103,6 +103,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
   background: #666b72; color: #fff; border: 1.5px solid #fff; border-radius: 50%;
   font: 700 11px/1 system-ui, sans-serif; white-space: nowrap;
   box-shadow: 0 1px 3px rgba(0, 0, 0, .4); cursor: pointer;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;   /* langer Druck kopiert die Nummer */
 }
 
 .bus.lang { font-size: 9px; }   /* dreistellig, z. B. N80 */
