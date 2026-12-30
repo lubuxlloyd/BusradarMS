@@ -674,12 +674,13 @@ function busSymbol(antrieb, gelenkbus) {
     + (diesel ? '<g class="rauch"><circle cx="7.3" cy="11.8" r="1"/><circle cx="5" cy="9.9" r="1.5"/><circle cx="2.3" cy="6.6" r="1.8"/><circle cx="4.9" cy="6" r="2.1"/><circle cx="3.1" cy="4.2" r="1.8"/></g>' : '')
     + `<g transform="translate(${links} 0)"><path fill-rule="evenodd" d="${gelenkbus ? GELENK_FORM : SOLO_FORM}"/>${raeder}</g></svg>`;
 }
-// Fahrzeug mit hinterlegtem Foto: das Bus-Symbol auf einem schraegen kleinen Polaroid, das Bild oeffnet sich in einem neuen Tab
-function polaroid(url, name, symbol) {
+// Fahrzeug mit hinterlegtem Foto: Bus-Symbol mit winzigem Fotoapparat an der rechten oberen Ecke, das Bild oeffnet sich in einem neuen Tab
+const KAMERA = '<svg class="kamera" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path class="rand" d="M9 4h6l1.8 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h3.2z"/><circle class="linse" cx="12" cy="13" r="3.6"/></svg>';
+function busMitFoto(url, name, symbol) {
   const link = document.createElement('a');
-  link.className = 'polaroid';
+  link.className = 'mit-kamera';
   link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
-  link.innerHTML = `<div>${symbol}</div>`;
+  link.innerHTML = symbol + KAMERA;
   link.setAttribute('aria-label', `${link.querySelector('svg').getAttribute('aria-label')}, Foto von ${name} öffnen`);
   return link;
 }
@@ -694,7 +695,7 @@ function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, sp
     zeile.textContent = text;
     return zeile;
   }));
-  if (foto) info.append(polaroid(foto, zeilen[0] || 'diesem Bus', busSymbol(antrieb, gelenkbus)));
+  if (foto) info.append(busMitFoto(foto, zeilen[0] || 'diesem Bus', busSymbol(antrieb, gelenkbus)));
   return info;
 }
 
@@ -950,7 +951,7 @@ function zeichneFahrzeuge() {
     if (!f.foto) knopf.insertAdjacentHTML('beforeend', busSymbol(f.antrieb, f.gelenkbus));   // vorgelesen wird die Antriebsart ueber die Taste
     knopf.addEventListener('click', () => zeigeFahrzeug(f.id));
     li.append(knopf);
-    if (f.foto) { li.className = 'mit-foto'; li.append(polaroid(f.foto, `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}`, busSymbol(f.antrieb, f.gelenkbus))); }
+    if (f.foto) { li.className = 'mit-foto'; li.append(busMitFoto(f.foto, `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}`, busSymbol(f.antrieb, f.gelenkbus))); }
     return li;
   }));
   inhalt.replaceChildren(ul);
@@ -1142,7 +1143,7 @@ function oeffneSocket() {
 // Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen",
 //   "hersteller": "", "modell": "", "kennzeichen": "", "baujahr": "", "foto": "" }, ... }
 // fahrzeugtyp: "Gelenkbus" aendert das Symbol; antrieb: "Diesel", "Elektro" oder leer (unbekannt); leere Angaben werden nicht angezeigt.
-// foto: Adresse eines Bildes (https://...), dann steht das Bus-Symbol auf einem Polaroid mit diesem Link.
+// foto: Adresse eines Bildes (https://...), dann bekommt das Bus-Symbol einen Fotoapparat und diesen Link.
 // Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin (ohne Betreiber und Antrieb); Eintraege ohne Nummer erscheinen mit ihrer Fahrzeug-ID.
 let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), gelenkbusse = new Set(), wagenDetails = new Map(), wagenFotos = new Map(), wagenAbruf = 0;
 async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
