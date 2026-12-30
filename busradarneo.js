@@ -2126,7 +2126,7 @@ function zeichneStufen(alle = false) {
 }
 // Solange eine Haltestelle ausgewaehlt ist, sind alle anderen ausgeblendet. Ihre Steige bleiben sichtbar, der angetippte steht als
 // groesseres Symbol ueber der Karte
-let sichtbar = 1, sichtbarBild = 0, marke = null, gruppenTimer = 0;
+let sichtbar = 1, sichtbarBild = 0, gruppenTimer = 0;
 function zeigeGruppe(steige) {
   clearTimeout(gruppenTimer);
   gruppe = steige;
@@ -2151,21 +2151,45 @@ function blendeHaltestellen(ziel) {
   };
   bild();
 }
-const kleineMarke = () => `scale(${20 * symbolGroesse(karte.getZoom()) / 48})`;   // so gross wie die uebrigen Symbole
-function setzeMarke(ort) {
-  const el = document.createElement('div');
-  el.className = 'haltestellen-marke';
-  el.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ffd500" stroke="#00703c" stroke-width="2"/><path d="M6 5h2.4v3.8h3.2V5H14v10h-2.4v-3.8H8.4V15H6z" fill="#00703c"/></svg>';
-  marke = new maplibregl.Marker({ element: el }).setLngLat(ort).addTo(karte);
-  if (!wenigerBewegung.matches) el.firstChild.animate([{ transform: kleineMarke() }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.3, 1.6, .6, 1)' });
+// Grosse Symbole: eines fuer den ausgewaehlten Steig, beim Wischen auch das des Nachbarn. Beide aendern ihre Groesse mit dem Finger
+const kleineMarke = () => 20 * symbolGroesse(karte.getZoom()) / 48;   // so gross wie die uebrigen Symbole
+let marken = new Map(), wuchs = 1, wuchsBild = 0;   // Seite -> Marker; wuchs: 0 bis 1 beim Oeffnen
+function zeichneMarken() {
+  for (const seite of seiten) {
+    const s = seite === stelle ? 1 - Math.abs(anteil) : seite === nachbarseite ? Math.abs(anteil) : 0;
+    let m = marken.get(seite);
+    if (!s) { m?.remove(); marken.delete(seite); continue; }
+    if (!m) {
+      const el = document.createElement('div');
+      el.className = 'haltestellen-marke';
+      el.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ffd500" stroke="#00703c" stroke-width="2"/><path d="M6 5h2.4v3.8h3.2V5H14v10h-2.4v-3.8H8.4V15H6z" fill="#00703c"/></svg>';
+      m = new maplibregl.Marker({ element: el }).setLngLat(seite.ort).addTo(karte);
+      marken.set(seite, m);
+    }
+    const klein = kleineMarke(), el = m.getElement();
+    el.style.zIndex = s >= .5 ? 2 : 1;
+    el.firstChild.style.transform = `scale(${klein + (1 - klein) * s * wuchs})`;
+  }
 }
-function entferneMarke(ganz) {   // schrumpft auf die uebliche Groesse oder, beim Wechsel zu den Bussen, ganz weg
-  const alte = marke, svg = alte.getElement().firstChild;
-  marke = null;
-  if (wenigerBewegung.matches) { alte.remove(); return; }
-  const von = getComputedStyle(svg).transform;
-  svg.getAnimations().forEach((a) => a.cancel());
-  svg.animate([{ transform: von }, { transform: ganz ? 'scale(0)' : kleineMarke() }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).onfinish = () => alte.remove();
+function lasseWachsen() {
+  cancelAnimationFrame(wuchsBild);
+  const ab = performance.now();
+  const bild = () => {
+    const u = wenigerBewegung.matches ? 1 : Math.min(1, (performance.now() - ab) / 500);
+    wuchs = Math.max(0, aufpoppen(u));
+    zeichneMarken();
+    if (u < 1) wuchsBild = requestAnimationFrame(bild);
+  };
+  bild();
+}
+function entferneMarken(ganz) {   // schrumpfen auf die uebliche Groesse oder, beim Wechsel zu den Bussen, ganz weg
+  cancelAnimationFrame(wuchsBild);
+  for (const alte of marken.values()) {
+    if (wenigerBewegung.matches) { alte.remove(); continue; }
+    const svg = alte.getElement().firstChild;
+    svg.animate([{ transform: getComputedStyle(svg).transform }, { transform: `scale(${ganz ? 0 : kleineMarke()})` }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).onfinish = () => alte.remove();
+  }
+  marken = new Map();
 }
 let stufenBild = 0, busTimer = 0, busBewegungen = [];
 const aufpoppen = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;   // schiesst kurz ueber das Ziel hinaus
@@ -2304,32 +2328,129 @@ function bewegeTafel(auf, danach) {
   tafelBewegung = bewegung;
   bewegung.onfinish = () => { tafelBewegung = null; danach(); bewegung.cancel(); };
 }
-// Abfahrten der ausgewaehlten Haltestelle: mit Minuten und Fahrzeug, wenn der Bus gerade Livedaten sendet (beide Quellen nennen
+// Das Popup hat eine Seite je Steig, sichtbar ist die ausgewaehlte und beim Wischen eine benachbarte. Nach der letzten folgt wieder die erste
+const seitenFeld = document.getElementById('haltestelle-seiten');
+let seiten = [], gewaehlteSeite = null;
+let stelle = null, nachbarseite = null, anteil = 0, seitenBild = 0;   // anteil: 0 = stelle, 1 = nachbarseite rechts davon, -1 = links davon
+function neueSeite(f) {
+  const el = document.createElement('div');
+  el.className = 'seite';
+  el.innerHTML = '<header><h2></h2></header><div class="inhalt"></div>';
+  el.querySelector('h2').textContent = f.properties.lbez;
+  return { el, inhalt: el.lastChild, name: f.properties.lbez, nr: String(f.properties.nr), ort: f.geometry.coordinates, abfahrten: null, fehler: false, abruf: 0, stand: '' };
+}
+const seiteNeben = (seite, schritt) => seiten[(seiten.indexOf(seite) + schritt + seiten.length) % seiten.length];
+function zeichneSeiten() {
+  for (const seite of seiten) {
+    const lage = seite === stelle ? -anteil : anteil && seite === nachbarseite ? Math.sign(anteil) - anteil : null;
+    seite.el.style.visibility = lage === null ? 'hidden' : '';
+    seite.el.style.transform = `translateX(${(lage || 0) * 100}%)`;
+  }
+  zeichneMarken();
+}
+function waehleSeite(seite) {
+  if (seite === gewaehlteSeite) return;
+  gewaehlteSeite = seite;
+  gewaehlteHaltestelle = seite.ort;
+  for (const s of seiten) { s.el.classList.toggle('aktiv', s === seite); s.el.inert = s !== seite; }
+  haltestellenTafel.setAttribute('aria-label', seite.name);
+  starteAbfahrten();
+}
+function schiebeSeiten(neu) {   // folgt dem Finger
+  neu = Math.max(-1, Math.min(1, neu));
+  if (neu && Math.sign(neu) !== Math.sign(anteil)) nachbarseite = seiteNeben(stelle, Math.sign(neu));
+  anteil = neu;
+  zeichneSeiten();
+}
+function rasteSeiten(ziel) {   // gleitet zur Nachbarseite (1 oder -1) oder zurueck (0)
+  cancelAnimationFrame(seitenBild);
+  waehleSeite(ziel ? nachbarseite : stelle);
+  const start = anteil, ab = performance.now(), dauer = 120 + 230 * Math.abs(ziel - start);
+  const bild = () => {
+    const u = wenigerBewegung.matches ? 1 : Math.min(1, (performance.now() - ab) / dauer);
+    anteil = start + (ziel - start) * (1 - (1 - u) ** 3);
+    if (u === 1) { if (ziel) stelle = nachbarseite; anteil = 0; }
+    zeichneSeiten();
+    if (u < 1) seitenBild = requestAnimationFrame(bild);
+  };
+  bild();
+}
+function wechsleSeite(seite, richtung) {   // Tipp auf einen anderen Steig oder Pfeiltaste, die Karte bleibt stehen
+  if (seite === gewaehlteSeite) return;
+  cancelAnimationFrame(seitenBild);
+  stelle = gewaehlteSeite;
+  nachbarseite = seite;
+  if (!richtung) {   // kuerzester Weg
+    const weg = (seiten.indexOf(seite) - seiten.indexOf(stelle) + seiten.length) % seiten.length;
+    richtung = weg <= seiten.length / 2 ? 1 : -1;
+  }
+  anteil = richtung * 1e-4;
+  rasteSeiten(richtung);
+}
+let zug = null, zugEnde = 0;
+seitenFeld.addEventListener('pointerdown', (e) => {
+  if (seiten.length < 2 || !gewaehlteHaltestelle || !e.isPrimary || e.button) return;
+  cancelAnimationFrame(seitenBild);   // laufende Bewegung uebernehmen
+  if (anteil && gewaehlteSeite === nachbarseite) { [stelle, nachbarseite] = [nachbarseite, stelle]; anteil -= Math.sign(anteil); }
+  zug = { id: e.pointerId, x: e.clientX, y: e.clientY, basis: anteil, zieht: false, letztes: e.clientX, zeit: e.timeStamp, tempo: 0 };
+});
+seitenFeld.addEventListener('pointermove', (e) => {
+  if (!zug || e.pointerId !== zug.id) return;
+  if (!zug.zieht) {
+    const dx = Math.abs(e.clientX - zug.x), dy = Math.abs(e.clientY - zug.y);
+    if (dx < 8 && dy < 8) return;
+    if (dx <= dy) { beendeZug(e); return; }   // senkrecht: die Liste rollt
+    zug.zieht = true;
+    zug.x = zug.letztes = e.clientX;
+    zug.ab = e.timeStamp;
+    seitenFeld.setPointerCapture(e.pointerId);
+    seitenFeld.classList.add('zieht');
+  }
+  const dauer = e.timeStamp - zug.zeit;
+  if (dauer > 0) { zug.tempo = .6 * (e.clientX - zug.letztes) / dauer + .4 * zug.tempo; zug.letztes = e.clientX; zug.zeit = e.timeStamp; }
+  const rest = Math.max(0, 1 - (e.timeStamp - zug.ab) / 120);   // die uebernommene Bewegung laeuft nebenher aus, so zaehlt jeder schnelle Wischer
+  schiebeSeiten(zug.basis * rest - (e.clientX - zug.x) / seitenFeld.clientWidth);
+});
+function beendeZug(e) {
+  if (!zug || e.pointerId !== zug.id) return;
+  const { zieht, tempo, zeit } = zug, richtung = Math.sign(anteil);
+  zug = null;
+  seitenFeld.classList.remove('zieht');
+  if (zieht) zugEnde = performance.now();
+  if (!gewaehlteHaltestelle || !anteil) return;
+  const schwung = zieht && e.type === 'pointerup' && e.timeStamp - zeit < 80 && Math.abs(tempo) > .35;   // Pixel je Millisekunde
+  rasteSeiten(schwung ? (Math.sign(tempo) === -richtung ? richtung : 0) : Math.abs(anteil) > .4 ? richtung : 0);
+}
+seitenFeld.addEventListener('pointerup', beendeZug);
+seitenFeld.addEventListener('pointercancel', beendeZug);
+seitenFeld.addEventListener('click', (e) => { if (performance.now() - zugEnde < 100) { e.preventDefault(); e.stopPropagation(); } }, true);   // Wischen ist kein Tipp auf ein Foto
+seitenFeld.addEventListener('dragstart', (e) => e.preventDefault());
+
+// Abfahrten eines Steigs: mit Minuten und Fahrzeug, wenn der Bus gerade Livedaten sendet (beide Quellen nennen
 // dieselbe Fahrtkennung), sonst nur mit der Uhrzeit laut Fahrplan
-const abfahrtenListe = document.getElementById('haltestelle-inhalt');
-let abfahrten = null, abfahrtenFehler = false, abfahrtenNr = '', abfahrtenTakt = 0, abfahrtenAbruf = 0, abfahrtenStand = '';
-async function holeAbfahrten() {
-  const abruf = ++abfahrtenAbruf;
+let abfahrtenTakt = 0;
+async function holeAbfahrten(seite) {
+  const abruf = ++seite.abruf, gilt = () => abruf === seite.abruf && gewaehlteHaltestelle && seiten.includes(seite);
   try {
-    const antwort = await fetch(`${CONFIG.haltestellenUrl}/${encodeURIComponent(abfahrtenNr)}/abfahrten?sekunden=${CONFIG.abfahrtenVorschau}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    const antwort = await fetch(`${CONFIG.haltestellenUrl}/${encodeURIComponent(seite.nr)}/abfahrten?sekunden=${CONFIG.abfahrtenVorschau}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
     if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
     const daten = await antwort.json();
     if (!Array.isArray(daten)) throw new Error('Unerwartetes Format');
-    if (abruf !== abfahrtenAbruf) return;
-    abfahrten = daten.filter((a) => a?.fahrtbezeichner && String(a.einsteigeverbot) !== 'true')
+    if (!gilt()) return;
+    seite.abfahrten = daten.filter((a) => a?.fahrtbezeichner && String(a.einsteigeverbot) !== 'true')
       .map((a) => ({ fahrt: a.fahrtbezeichner, linie: String(a.linientext || '?'), ziel: a.richtungstext || 'unbekannt', ab: +(a.tatsaechliche_abfahrtszeit || a.abfahrtszeit), plan: +(a.abfahrtszeit || a.tatsaechliche_abfahrtszeit) }))
       .filter((a) => a.ab > 0).sort((a, b) => a.ab - b.ab || vergleicheLinien(a.linie, b.linie));
-    abfahrtenFehler = false;
+    seite.fehler = false;
   } catch (e) {
-    if (abruf !== abfahrtenAbruf) return;
+    if (!gilt()) return;
     console.warn('Abfahrten nicht abrufbar:', e);
-    abfahrtenFehler = true;   // zuletzt geladene bleiben stehen
+    seite.fehler = true;   // zuletzt geladene bleiben stehen
   }
-  zeichneAbfahrten();
+  zeichneAbfahrten(seite);
 }
-function zeichneAbfahrten() {
+function zeichneAbfahrten(seite) {
   const jetzt = Date.now() / 1000, zeilen = [];
-  for (const a of abfahrten || []) {
+  for (const a of seite.abfahrten || []) {
     const bus = live.meldungen.get(a.fahrt), rest = a.ab - jetzt;
     if (rest < -30) continue;
     if (!bus || jetzt - bus.zeit > CONFIG.liveMaxAlter) { zeilen.push({ linie: a.linie, ziel: a.ziel, uhrzeit: zeitFormat.format(a.plan * 1000) }); continue; }
@@ -2338,14 +2459,14 @@ function zeichneAbfahrten() {
       foto: insider ? wagenFotos.get(bus.id) || '' : '', wagen: insider ? (wagennummern.has(bus.id) ? `Wagen ${wagennummern.get(bus.id)}` : `ID: ${bus.id}`) : ''
     });
   }
-  const hinweis = zeilen.length ? '' : abfahrten ? 'Keine Abfahrten in den nächsten zwei Stunden' : abfahrtenFehler ? 'Abfahrten konnten nicht geladen werden' : 'Abfahrten werden geladen …';
+  const hinweis = zeilen.length ? '' : seite.abfahrten ? 'Keine Abfahrten in den nächsten zwei Stunden' : seite.fehler ? 'Abfahrten konnten nicht geladen werden' : 'Abfahrten werden geladen …';
   const stand = JSON.stringify([hinweis, zeilen]);
-  if (stand === abfahrtenStand) return;   // nichts Neues: Antippen und Vorlesen nicht stoeren
-  abfahrtenStand = stand;
+  if (stand === seite.stand) return;   // nichts Neues: Antippen und Vorlesen nicht stoeren
+  seite.stand = stand;
   if (hinweis) {
     const p = document.createElement('p');
     p.textContent = hinweis;
-    abfahrtenListe.replaceChildren(p);
+    seite.inhalt.replaceChildren(p);
     return;
   }
   const ul = document.createElement('ul');
@@ -2372,37 +2493,34 @@ function zeichneAbfahrten() {
     min.textContent = z.min ? `${z.min} min` : 'jetzt';
     return li;
   }));
-  abfahrtenListe.replaceChildren(ul);
+  seite.inhalt.replaceChildren(ul);
 }
-function starteAbfahrten(nr) {
-  abfahrtenNr = String(nr);
-  abfahrten = null;
-  abfahrtenFehler = false;
-  abfahrtenListe.scrollTop = 0;
-  zeichneAbfahrten();
-  holeAbfahrten();
+function starteAbfahrten() {
+  holeAbfahrten(gewaehlteSeite);
+  for (const seite of new Set([seiteNeben(gewaehlteSeite, 1), seiteNeben(gewaehlteSeite, -1)])) {   // schon bereit, wenn man wischt
+    if (seite !== gewaehlteSeite && !seite.abfahrten) holeAbfahrten(seite);
+  }
   clearInterval(abfahrtenTakt);
   let runde = 0;
-  abfahrtenTakt = setInterval(() => { if (document.hidden) return; if (++runde * 5 % CONFIG.liveTakt) zeichneAbfahrten(); else holeAbfahrten(); }, 5000);
+  abfahrtenTakt = setInterval(() => { if (document.hidden) return; seiten.forEach(zeichneAbfahrten); if (++runde * 5 % CONFIG.liveTakt === 0) holeAbfahrten(gewaehlteSeite); }, 5000);
 }
-function beendeAbfahrten() {
-  clearInterval(abfahrtenTakt);
-  abfahrtenAbruf++;   // laufenden Abruf nicht mehr anzeigen
-}
-document.addEventListener('visibilitychange', () => { if (!document.hidden && gewaehlteHaltestelle) holeAbfahrten(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && gewaehlteHaltestelle) holeAbfahrten(gewaehlteSeite); });
 const stationVon = (f) => String(f.properties.nr).slice(0, -2);   // die letzten beiden Ziffern der Nummer zaehlen die Steige
-function waehleSteig(f) {   // auch bei offenem Popup: anderer Steig derselben Haltestelle, die Karte bleibt stehen
-  if (marke) entferneMarke(false);
-  gewaehlteHaltestelle = f.geometry.coordinates;
-  document.getElementById('haltestelle-name').textContent = f.properties.lbez;
-  starteAbfahrten(f.properties.nr);
-  setzeMarke(gewaehlteHaltestelle);
-}
 let ansichtDavor = null, zurueckBis = 0;   // Ausschnitt, aus dem die Haltestelle angetippt wurde
 function oeffneHaltestelle(f) {
   if (performance.now() >= zurueckBis) ansichtDavor = { center: karte.getCenter(), zoom: karte.getZoom() };   // sonst laeuft noch die Fahrt dorthin zurueck
-  zeigeGruppe(haltestellen.features.filter((g) => stationVon(g) === stationVon(f)));
-  waehleSteig(f);
+  zeigeGruppe(haltestellen.features.filter((g) => stationVon(g) === stationVon(f))
+    .sort((a, b) => a.properties.lbez.localeCompare(b.properties.lbez, 'de', { numeric: true }) || a.properties.nr - b.properties.nr));
+  cancelAnimationFrame(seitenBild);
+  seiten = gruppe.map(neueSeite);
+  seitenFeld.replaceChildren(...seiten.map((seite) => seite.el));
+  seiten.forEach(zeichneAbfahrten);
+  stelle = seiten.find((seite) => seite.nr === String(f.properties.nr));
+  nachbarseite = gewaehlteSeite = zug = null;
+  anteil = 0;
+  waehleSeite(stelle);
+  zeichneSeiten();
+  lasseWachsen();
   haltestellenTafel.hidden = false;
   bewegeTafel(true, () => document.body.classList.add('haltestelle-offen'));
   haltestellenTafel.focus({ preventScroll: true });
@@ -2412,10 +2530,11 @@ function oeffneHaltestelle(f) {
 function schliesseHaltestelle(moduswechsel = false) {
   if (!gewaehlteHaltestelle) return;
   gewaehlteHaltestelle = null;
-  beendeAbfahrten();
+  clearInterval(abfahrtenTakt);
+  cancelAnimationFrame(seitenBild);
   document.body.classList.remove('haltestelle-offen');
   bewegeTafel(false, () => { haltestellenTafel.hidden = true; });
-  entferneMarke(moduswechsel);
+  entferneMarken(moduswechsel);
   if (moduswechsel) {   // die ausgeblendeten Haltestellen tauchen nicht noch einmal auf
     cancelAnimationFrame(sichtbarBild);
     stufen.fill(0);
@@ -2429,6 +2548,10 @@ function schliesseHaltestelle(moduswechsel = false) {
   }
 }
 document.getElementById('haltestelle-zu').addEventListener('click', () => schliesseHaltestelle());
+haltestellenTafel.addEventListener('keydown', (e) => {
+  const schritt = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (schritt && seiten.length > 1 && gewaehlteHaltestelle) { e.preventDefault(); wechsleSeite(seiteNeben(gewaehlteSeite, schritt), schritt); }
+});
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && gewaehlteHaltestelle && !document.querySelector('dialog[open]')) schliesseHaltestelle(); });
 
 // naechste Haltestelle, hoechstens 16 Pixel neben dem Tipp
@@ -2453,8 +2576,8 @@ if (karte) {
     if (!haltestellenModus) return;
     if (gewaehlteHaltestelle) {   // Tipp auf einen anderen Steig wechselt, auf das grosse Symbol zaehlt nicht, daneben schliesst
       const abstand = (ort) => { const p = karte.project(ort); return Math.hypot(p.x - e.point.x, p.y - e.point.y); };
-      const [naechster] = gruppe.map((f) => [f, abstand(f.geometry.coordinates)]).sort((a, b) => a[1] - b[1]);
-      if (naechster[1] <= 20 && abstand(gewaehlteHaltestelle) > naechster[1]) waehleSteig(naechster[0]);
+      const [naechste] = seiten.map((seite) => [seite, abstand(seite.ort)]).sort((a, b) => a[1] - b[1]);
+      if (naechste[1] <= 20 && abstand(gewaehlteHaltestelle) > naechste[1]) wechsleSeite(naechste[0]);
       else if (abstand(gewaehlteHaltestelle) > 28) schliesseHaltestelle();
       return;
     }
