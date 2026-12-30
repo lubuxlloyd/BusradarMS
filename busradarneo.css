@@ -479,6 +479,7 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 #haltestelle:focus { outline: none; }
 .haltestelle-offen #standort { visibility: hidden; }   /* liegt unter dem Popup, sonst schaut der Schatten hervor */
 @media (orientation: portrait) { .haltestelle-offen #kartenmodus { visibility: hidden; } }
+@media (orientation: landscape) { .haltestelle-offen #vollbild { visibility: hidden; } }
 #haltestelle header { flex: none; display: flex; align-items: center; padding-right: 14px; border-bottom: 1px solid var(--linie); }
 #haltestelle h2 { min-width: 0; margin: 0; padding: 8px 0; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
 #haltestelle-zu { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; }
@@ -486,6 +487,4 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 #haltestelle-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 @media (orientation: landscape) {
   #haltestelle { left: calc(100% / 3); top: calc(env(safe-area-inset-top) + 10px); }
-  .haltestelle-offen #kopfleiste { right: calc(200% / 3 + 10px); }   /* Titelzeile weicht in das linke Drittel aus */
-  .haltestelle-offen :is(#uhr, #datum) { white-space: pre-wrap; }
 }

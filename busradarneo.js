@@ -11,6 +11,7 @@ const CONFIG = {
   fahrplanUrl: 'https://api.busradar.conterra.de/prod/stadtwerke_feed.zip',
   liveUrl: 'https://rest.busradar.conterra.de/prod/fahrzeuge',
   liveSocket: 'wss://websocket.busradar.conterra.de',   // Ersatz, falls liveUrl nicht erreichbar ist
+  haltestellenZoom: 16.5,  // mindestens so nah zeigt die Karte eine angetippte Haltestelle, damit Straßennamen lesbar sind
   haltestellenUrl: 'https://rest.busradar.conterra.de/prod/haltestellen',
   liveTakt: 30,            // Sekunden zwischen zwei Abfragen
   liveMaxVerspaetung: 300, // Sekunden: mehr Verspätung rechnet die Ansicht Live nicht ein
@@ -2201,27 +2202,41 @@ function zentriereHaltestelle(dauer) {
   const { clientWidth: breite, clientHeight: hoehe } = document.getElementById('karte');
   const kopf = document.getElementById('kopfleiste').getBoundingClientRect();   // Titelzeile (hoch) und Notch (quer) verdecken einen Teil des Drittels
   const ziel = querformat.matches ? [(kopf.left - 10 + breite / 3) / 2, hoehe / 2] : [breite / 2, Math.max(hoehe / 6, (kopf.bottom + hoehe / 3) / 2)];
-  karte.easeTo({ center: gewaehlteHaltestelle, offset: [ziel[0] - breite / 2, ziel[1] - hoehe / 2], duration: dauer, easing: easeInOut });
+  karte.easeTo({ center: gewaehlteHaltestelle, zoom: Math.max(karte.getZoom(), CONFIG.haltestellenZoom), offset: [ziel[0] - breite / 2, ziel[1] - hoehe / 2], duration: dauer, easing: easeInOut });
+}
+let tafelBewegung = null;
+function bewegeTafel(auf, danach) {
+  const vorher = tafelBewegung, lage = vorher ? getComputedStyle(haltestellenTafel).transform : null;   // mitten in der Gegenbewegung von dort weiter
+  const draussen = querformat.matches ? 'translateX(105%)' : 'translateY(105%)';
+  tafelBewegung = null;
+  if (wenigerBewegung.matches) { vorher?.cancel(); danach(); return; }
+  const bewegung = haltestellenTafel.animate(
+    [{ transform: lage || (auf ? draussen : 'none') }, { transform: auf ? 'none' : draussen }],
+    { duration: auf ? 450 : 300, easing: auf ? 'cubic-bezier(.2, .8, .3, 1)' : 'ease-in', fill: 'forwards' }
+  );
+  vorher?.cancel();
+  tafelBewegung = bewegung;
+  bewegung.onfinish = () => { tafelBewegung = null; danach(); bewegung.cancel(); };
 }
 function oeffneHaltestelle(f) {
-  const neu = haltestellenTafel.hidden;
+  const neu = !gewaehlteHaltestelle;
   gewaehlteHaltestelle = f.geometry.coordinates;
   document.getElementById('haltestelle-name').textContent = f.properties.lbez;
-  haltestellenTafel.hidden = false;
-  document.body.classList.add('haltestelle-offen');
   if (neu) {
-    if (!wenigerBewegung.matches) haltestellenTafel.animate([{ transform: querformat.matches ? 'translateX(105%)' : 'translateY(105%)' }, {}], { duration: 450, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+    haltestellenTafel.hidden = false;
+    bewegeTafel(true, () => document.body.classList.add('haltestelle-offen'));
     haltestellenTafel.focus({ preventScroll: true });
   }
-  zentriereHaltestelle(600);
+  zentriereHaltestelle(1000);
 }
 function schliesseHaltestelle() {
-  haltestellenTafel.hidden = true;
+  if (!gewaehlteHaltestelle) return;
   gewaehlteHaltestelle = null;
   document.body.classList.remove('haltestelle-offen');
+  bewegeTafel(false, () => { haltestellenTafel.hidden = true; });
 }
 document.getElementById('haltestelle-zu').addEventListener('click', schliesseHaltestelle);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !haltestellenTafel.hidden && !document.querySelector('dialog[open]')) schliesseHaltestelle(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && gewaehlteHaltestelle && !document.querySelector('dialog[open]')) schliesseHaltestelle(); });
 
 // naechste Haltestelle, hoechstens 16 Pixel neben dem Tipp
 function haltestelleBei({ x, y }) {
