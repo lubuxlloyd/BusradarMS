@@ -24,6 +24,7 @@ const CONFIG = {
   abweichungAb: 100,       // Meter Abstand, ab denen roter Punkt und Linie erscheinen
   liveMaxAlter: 180,       // Sekunden, danach gilt eine Position als veraltet
   planUrl: 'fahrplandaten.json',    // Fahrplandaten, liegt neben dieser Datei
+  stadtbusHalteUrl: 'haltestellen.json',   // Nummern der Haltestellen, an denen laut Fahrplan Stadtbuslinien halten, liegt neben dieser Datei
   wagenUrl: 'wagennummern.json',   // Zuordnung Fahrzeug-ID -> Wagennummer, liegt neben dieser Datei
   fahrplanMaxAlter: 24 * 3600 * 1000   // danach neu laden
 };
@@ -2185,16 +2186,28 @@ function ordneRinge() {   // um die Mitte des gezeigten Ausschnitts
   for (const f of haltestellen.features) f.properties.ring = Math.min(RINGE - 1, Math.floor(meterZwischen(f.geometry.coordinates, [lng, lat]) / rand * RINGE));
   if (stilBereit) karte.getSource('haltestellen').setData(haltestellen);
 }
+async function ladeStadtbusHalte() {   // null, falls die Datei fehlt: dann erscheinen alle Haltestellen
+  try {
+    const antwort = await fetch(CONFIG.stadtbusHalteUrl, { cache: 'no-cache', signal: AbortSignal.timeout(10000) });
+    if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+    const { halte } = await antwort.json();
+    if (!Array.isArray(halte) || !halte.length) throw new Error('Unerwartetes Format');
+    return new Set(halte.map(String));
+  } catch (e) {
+    console.warn('haltestellen.json nicht lesbar:', e);
+    return null;
+  }
+}
 function ladeHaltestellen() {   // liefert true, sobald die Haltestellen da sind
   if (haltestellen) return Promise.resolve(true);
   return haltestellenAbruf ??= (async () => {
     try {
-      const antwort = await fetch(CONFIG.haltestellenUrl, { signal: AbortSignal.timeout(15000) });
+      const [antwort, stadtbus] = await Promise.all([fetch(CONFIG.haltestellenUrl, { signal: AbortSignal.timeout(15000) }), ladeStadtbusHalte()]);
       if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
       const daten = await antwort.json();
       if (!Array.isArray(daten.features) || !daten.features.length) throw new Error('Unerwartetes Format');
       haltestellen = {
-        type: 'FeatureCollection', features: daten.features.filter((f) => f.geometry?.type === 'Point' && f.properties?.lbez)
+        type: 'FeatureCollection', features: daten.features.filter((f) => f.geometry?.type === 'Point' && f.properties?.lbez && (!stadtbus || stadtbus.has(String(f.properties.nr))))
           .map((f) => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, ring: 0 } }))
       };
       ordneRinge();
