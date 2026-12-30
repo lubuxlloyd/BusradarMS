@@ -2293,8 +2293,8 @@ function zeichneAbfahrten() {
   const ul = document.createElement('ul');
   ul.append(...zeilen.map((z) => {
     const li = document.createElement('li');
-    li.innerHTML = '<b></b><span class="ziel"></span><span class="fahrzeug"></span><span class="min"></span>';
-    const [linie, ziel, fahrzeug, min] = li.children, symbol = busSymbol(z.antrieb, z.gelenkbus);
+    li.innerHTML = '<b></b><span class="ziel"></span><span class="ab"><span class="min"></span><span class="fahrzeug"></span></span>';
+    const [linie, ziel, ab] = li.children, [min, fahrzeug] = ab.children, symbol = busSymbol(z.antrieb, z.gelenkbus);
     linie.textContent = z.linie;
     ziel.textContent = z.ziel.replace(/\//g, '/\u200b');   // darf nach dem Schraegstrich umbrechen
     if (z.wagen) {
