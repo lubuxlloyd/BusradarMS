@@ -141,11 +141,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 .info .spaet { grid-column: 2; grid-row: 2; justify-self: end; font-size: 14px; font-weight: 700; color: var(--rot); font-variant-numeric: tabular-nums; }
 .info .spaet + span { grid-column: 1; grid-row: 2; }
 .info span ~ span:not(.spaet + span) { white-space: normal; overflow-wrap: anywhere; }   /* Modell, Kennzeichen, Baujahr */
-.foto { display: grid; place-items: center; width: 40px; height: 36px; border-radius: 6px; fill: var(--blau); }   /* Fotoapparat, Tippfläche größer als das Symbol */
-.foto:active { background: var(--druck); }
-.info .foto { grid-column: 2; grid-row: 2; place-self: start end; margin: -5px -10px -12px 0; }   /* direkt unter dem Bus-Symbol */
-.info:has(.foto) .spaet { margin-right: 28px; }   /* links neben dem Fotoapparat */
-.info:has(.foto) span:not(.spaet) { grid-column: 1; }
+.polaroid {   /* Bus-Symbol als Foto; auch im dunklen Modus ein helles Bild */
+  --motor: #5b6067; --blatt: #1a7f37; --flaeche: #d5e8f6;
+  display: block; box-sizing: border-box; padding: 3px 3px 9px; background: #fff; border-radius: 1.5px; transform: rotate(-6deg);
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .25), 0 1px 4px rgba(0, 0, 0, .35);
+}
+.polaroid div { display: grid; place-items: center; height: 25px; padding: 0 3px; background: linear-gradient(var(--flaeche) 78%, #b9c2b4 78%); }
+.polaroid:active { filter: brightness(.9); }
+.info:has(.polaroid) { grid-template-columns: 1fr auto auto; }   /* Text, Verspätung, Polaroid */
+.info:has(.polaroid) strong { grid-column: 1 / 3; }
+.info .polaroid { grid-column: 3; grid-row: 1 / span 3; place-self: start end; margin: 1px 0 2px 2px; }
+.info:has(.polaroid) span:not(.spaet) { grid-column: 1 / 3; }
+.info:has(.polaroid) .spaet + span { grid-column: 1; }
 @media (max-width: 350px) { .maplibregl-popup-content { font-size: 14px; } .info { column-gap: 8px; } }
 .bus-symbol { justify-self: end; margin-top: 2px; fill: var(--motor); }
 .bus-symbol.elektro { fill: var(--blatt); }
@@ -286,9 +293,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
   justify-self: start; padding: 4px 8px; border-radius: 12px; background: #1a7f37; color: #fff; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
 }
 #tab-inhalt-fahrzeuge .bus-symbol { justify-self: end; margin: 0; }
-#tab-inhalt-fahrzeuge .mit-foto { position: relative; }   /* Fotoapparat links vom Bus-Symbol, über der Taste statt darin */
-#tab-inhalt-fahrzeuge .mit-foto button { grid-template-columns: 58px 1fr 84px; }
-#tab-inhalt-fahrzeuge .foto { position: absolute; right: 58px; top: 50%; transform: translateY(-50%); }
+#filter .polaroid .bus-symbol, .info .polaroid .bus-symbol { justify-self: center; margin: 0; }
+#tab-inhalt-fahrzeuge .mit-foto { position: relative; }   /* Polaroid über der Taste statt darin */
+#tab-inhalt-fahrzeuge .mit-foto button { grid-template-columns: 58px 1fr 62px; min-height: 52px; }
+#tab-inhalt-fahrzeuge .polaroid { position: absolute; right: 12px; top: 50%; transform: translateY(-50%) rotate(-6deg); }
 #tab-inhalt-fahrzeuge .firma { display: block; margin-top: 3px; }
 #tab-inhalt-fahrzeuge small { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.35; color: var(--text-leise); overflow-wrap: anywhere; }
 #tab-inhalt-fahrzeuge .kennung { font-size: 11.5px; color: var(--text-leise); }
