@@ -198,7 +198,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hsymbol { display: none; }
 #kartenmodus.sucht svg { animation: suche 1s ease-in-out infinite alternate; }
 #kartenmodus:focus-visible { outline: 3px solid #4a90d9; }
-.haltestellen :is(#bus-steuerung, #live-hinweis, .live-punkt), .ohne-busse .bus { display: none; }
+.haltestellen .live-punkt, .ohne-busse .bus { display: none; }
+/* Beim Wechsel des Modus blenden die Bedienelemente der Busse sofort aus und zusammen mit den Bussen wieder ein */
+#bus-steuerung, #live-hinweis { transition: opacity .6s ease-in-out .45s, visibility 0s .45s; }
+.haltestellen :is(#bus-steuerung, #live-hinweis) { opacity: 0; visibility: hidden; transition: opacity .5s ease-in-out, visibility 0s .5s; }
+.haltestellen #bus-steuerung, .haltestellen #bus-steuerung * { pointer-events: none !important; }   /* schon während des Ausblendens */
+@media (prefers-reduced-motion: reduce) { #bus-steuerung, #live-hinweis, .haltestellen :is(#bus-steuerung, #live-hinweis) { transition: none; } }
 #filter-taste {
   position: relative; display: flex; align-items: center; gap: 8px; min-width: 50px; height: 50px; padding: 0 13px; border: 0; border-radius: 6px; background: var(--flaeche); color: var(--text); cursor: pointer;
   box-shadow: 0 1px 6px rgba(0, 0, 0, .25); touch-action: manipulation;
