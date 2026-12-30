@@ -72,8 +72,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 #tagesliste th { position: sticky; top: 0; background: var(--flaeche); box-shadow: 0 1px 0 var(--linie); font-size: 12px; text-align: left; color: var(--text-leise); }
 #tagesliste th, #tagesliste td { padding: 6px 6px; vertical-align: top; }
 #tagesliste th:first-child, #tagesliste td:first-child { padding-left: 14px; }
-#tagesliste td:nth-child(3) { font-weight: 700; }
-#tagesliste tr.vorbei td { color: var(--text-blass); }
+#tagesliste td { color: var(--blau); }   /* zukünftige Fahrten */
+#tagesliste tr.laufend td { color: var(--blatt); font-weight: 700; }
+#tagesliste tr.vorbei td { color: var(--text-aus); }
 #uhr { font-weight: 700; white-space: nowrap; }   /* Schriftgröße passt das Skript an die Breite an */
 #datum { white-space: pre; }
 #modus { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; touch-action: manipulation; }   /* Uhrzeit und Symbol: hell/dunkel */

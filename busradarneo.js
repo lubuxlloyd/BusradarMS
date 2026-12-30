@@ -1247,14 +1247,16 @@ async function zeigeTag(datum) {
   listeInhalt.scrollTop = naechste ? Math.max(0, naechste.tr.offsetTop - 100) : 0;
 }
 
-// Vorbei ist eine Fahrt, sobald sie planmaessig angekommen ist
+// Nach Fahrplan: vorbei ab der Ankunft, laufend zwischen Abfahrt und Ankunft, sonst zukuenftig
 function faerbeListe() {
   const jetzt = Date.now(), n = listeZeilen.length;
   let vorbei = 0;
   for (const z of listeZeilen) {
     const alt = z.an <= jetzt;
     if (alt) vorbei++;
-    if (z.alt !== alt) { z.alt = alt; z.tr.classList.toggle('vorbei', alt); }
+    z.alt = alt;
+    const stand = alt ? 'vorbei' : z.ab <= jetzt ? 'laufend' : '';
+    if (z.tr.className !== stand) z.tr.className = stand;
   }
   document.getElementById('liste-stand').textContent = !n ? 'Für diesen Tag liegen keine Fahrplandaten vor'
     : (listeZeilen.art ? listeZeilen.art + ' · ' : '') + `${n} Fahrten` + (vorbei === n ? ', alle vorbei' : vorbei ? `, davon ${vorbei} vorbei` : '');
