@@ -92,5 +92,6 @@
   "NNNMJNY": { "nummer": "5460", "betreiber": "Erfmann", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "Citaro C2", "kennzeichen": "MS-GE-860", "baujahr": "2020", "foto": "" },
   "D3ZCM2A": { "nummer": "2353", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2353", "baujahr": "2023", "foto": "" },
   "QK37P4A": { "nummer": "5501", "betreiber": "Schäpers", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-WS-5501", "baujahr": "2026", "foto": "" },
-  "UG3S27Q": { "nummer": "5471", "betreiber": "Erfmann", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-GE-871", "baujahr": "2026", "foto": "" }
+  "UG3S27Q": { "nummer": "5471", "betreiber": "Erfmann", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-GE-871", "baujahr": "2026", "foto": "" },
+  "KWM44BI": { "nummer": "2356", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2356", "baujahr": "", "foto": "" }
 }
