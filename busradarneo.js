@@ -854,6 +854,18 @@ const ANTRIEBE = ['Alle', 'Diesel', 'Elektro'];   // Stellungen des Schiebers
 let antriebWahl = 'Alle';   // Diesel und Elektro zeigen nur Fahrzeuge, deren Antrieb bekannt ist
 const antriebPasst = (antrieb) => antriebWahl === 'Alle' || antriebWahl === antrieb;
 const filterAnzahl = document.getElementById('filter-anzahl');
+// Zahl der Busse schnell, aber sichtbar hoch- oder herunterzaehlen, hoechstens 0,7 Sekunden
+let gezaehlt = 0, zaehlBild = 0;
+function zaehleBis(ziel) {
+  cancelAnimationFrame(zaehlBild);
+  const von = gezaehlt, ab = performance.now(), dauer = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.min(700, Math.abs(ziel - von) * 45);
+  const schritt = (jetzt) => {
+    const u = dauer ? Math.min(1, Math.max(0, jetzt - ab) / dauer) : 1;
+    filterAnzahl.textContent = gezaehlt = Math.round(von + (ziel - von) * u);
+    if (u < 1) zaehlBild = requestAnimationFrame(schritt);
+  };
+  schritt(ab);
+}
 const filterTaste = document.getElementById('filter-taste'), filterPopup = document.getElementById('filter');
 const filterTabs = [...filterPopup.querySelectorAll('[role=tab]')];
 
@@ -879,8 +891,8 @@ function wendeFilterAn() {
   const text = `${sichtbar} von ${gesamt}`;
   if (filterTaste.dataset.anzahl !== text) {
     filterTaste.dataset.anzahl = text;
-    filterAnzahl.firstElementChild.textContent = sichtbar;   // Bruch; vorgelesen wird die Beschriftung der Taste
-    filterAnzahl.lastElementChild.textContent = gesamt;
+    filterAnzahl.classList.toggle('auswahl', sichtbar < gesamt);
+    zaehleBis(sichtbar);   // vorgelesen wird die Beschriftung der Taste
     filterTaste.setAttribute('aria-label', `Busse filtern, ${text} werden angezeigt`);
   }
   for (const l of CONFIG.nichtImFilter) linien.delete(l);
@@ -1726,7 +1738,6 @@ function waehleAnsicht(neu) {
   for (const t of ansichtTasten) {
     t.setAttribute('aria-checked', t.dataset.ansicht === neu);
     t.tabIndex = t.dataset.ansicht === neu ? 0 : -1;
-    if (t.dataset.ansicht === neu) document.getElementById('ansicht-titel').textContent = t.getAttribute('aria-label');
   }
   cancelAnimationFrame(umschaltBild);
   liveMarker.forEach((l) => { l.abOrt = l.hier; });   // auch mitten in einer Bewegung ohne Sprung

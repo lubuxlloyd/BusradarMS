@@ -161,15 +161,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 .blatt .flaeche { fill: var(--blatt); }
 .blatt .ader { fill: none; stroke: var(--blatt); stroke-width: 2; stroke-linecap: round; }
 
-#ansicht {   /* Umschalter Fahrplan / Live / GPS: Symbole, darüber der Name der aktiven Ansicht */
-  box-sizing: border-box; height: 50px; padding: 3px; display: grid; grid-template: 14px 1fr / repeat(3, 40px); column-gap: 2px;
+#ansicht {   /* Umschalter Fahrplan / Live / GPS: Symbole */
+  box-sizing: border-box; height: 50px; padding: 3px; display: grid; grid-template-columns: repeat(3, 40px); column-gap: 2px;
   background: var(--flaeche); border-radius: 6px; box-shadow: 0 1px 6px rgba(0, 0, 0, .25);
 }
-#ansicht-titel { grid-column: 1 / -1; align-self: center; text-align: center; font: 600 11px/1 system-ui, sans-serif; color: var(--text); pointer-events: none; }
 #ansicht button {
-  grid-row: 2; position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-leise); cursor: pointer; touch-action: manipulation;
+  position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-leise); cursor: pointer; touch-action: manipulation;
 }
-#ansicht button::before { content: ''; position: absolute; inset: -17px -1px -3px; }   /* Tippfläche über die ganze Höhe */
+#ansicht button::before { content: ''; position: absolute; inset: -3px -1px; }   /* Tippfläche über die ganze Höhe */
 #ansicht svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #ansicht svg .kern { fill: currentColor; stroke: none; }
 #ansicht [aria-checked='true'] { background: #1a7f37; color: #fff; }
@@ -192,10 +191,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
   box-shadow: 0 1px 6px rgba(0, 0, 0, .25); touch-action: manipulation;
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
-#filter-anzahl {   /* Bruch: sichtbare Busse oben, alle unten */
-  display: grid; justify-items: center; row-gap: 3px; font: 600 11.5px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-#filter-anzahl i { justify-self: stretch; height: 1.5px; margin: 0 -1px; border-radius: 1px; background: currentColor; }   /* Bruchstrich */
+#filter-anzahl { min-width: 2ch; text-align: center; font: 600 15px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }   /* Zahl der sichtbaren Busse */
+#filter-anzahl.auswahl { color: #f59300; }   /* nicht alle, Farbe wie der Punkt am Filter */
 #filter-taste svg { flex: none; display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 #filter-taste.aktiv::after {   /* Punkt: es sind Busse ausgeblendet */
   content: ''; position: absolute; left: 28px; top: 7px; width: 11px; height: 11px; border-radius: 50%; background: #f59300; border: 2px solid var(--flaeche);
@@ -234,7 +231,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
   #filter-taste.aktiv::after { left: 24px; }
   #standort { width: 44px; }
 }
-@media (max-width: 350px) { #fussleiste { gap: 4px; } #filter-taste { padding: 0 6px; gap: 4px; } #filter-taste.aktiv::after { left: 17px; } #filter-anzahl { font-size: 10.5px; } #ansicht { grid-template-columns: repeat(3, 36px); } #standort { width: 38px; } }
+@media (max-width: 350px) { #fussleiste { gap: 4px; } #filter-taste { padding: 0 6px; gap: 4px; } #filter-taste.aktiv::after { left: 17px; } #filter-anzahl { font-size: 14px; } #ansicht { grid-template-columns: repeat(3, 36px); } #standort { width: 38px; } }
 
 #filter {   /* linksbündig über dem Filter-Button; Höhe nach den Linien, mindestens der halbe Bildschirm */
   --links: calc(env(safe-area-inset-left) + 10px);

@@ -20,7 +20,7 @@
 </script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <!-- Gestaltung und Programm liegen in eigenen Dateien; ?v= bei jeder Änderung der jeweiligen Datei mit ändern, damit kein Browser die alte Fassung benutzt -->
-<link rel="stylesheet" href="busradarneo.css?v=b202eea631">
+<link rel="stylesheet" href="busradarneo.css?v=3738709aaa">
 </head>
 <body>
 <div id="karte" aria-label="Karte von Münster"></div>
@@ -54,10 +54,9 @@
 <div id="fussleiste">
   <button type="button" id="filter-taste" aria-label="Busse filtern" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h17l-6.5 8v6.5l-4 2v-8.500z"/></svg>
-    <span id="filter-anzahl" aria-hidden="true"><span>0</span><i></i><span>0</span></span>
+    <span id="filter-anzahl" aria-hidden="true">0</span>
   </button>
   <div id="ansicht" role="radiogroup" aria-label="Position der Busse">
-    <span id="ansicht-titel" aria-hidden="true">Fahrplan</span>
     <button type="button" role="radio" data-ansicht="fahrplan" aria-checked="true" aria-label="Fahrplan" title="Fahrplan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 2.5v4M16 2.5v4"/><path class="kern" d="M7 13h3v2.5H7zM14 13h3v2.5h-3zM7 17h3v1.5H7z"/></svg></button>
     <button type="button" role="radio" data-ansicht="live" aria-checked="false" tabindex="-1" aria-label="Live" title="Live"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2.5"/></svg></button>
     <button type="button" role="radio" data-ansicht="gps" aria-checked="false" tabindex="-1" aria-label="GPS" title="GPS"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="kern" cx="12" cy="7" r="5"/><path d="M12 12v8.5M8 19.2c-2.2.4-3.5 1-3.5 1.700M16 19.2c2.2.4 3.5 1 3.5 1.700"/></svg></button>
@@ -136,6 +135,6 @@
 <div id="meldung" role="alert" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="busradarneo.js?v=7f7277e2ad" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
+<script src="busradarneo.js?v=c898c41d82" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
 </body>
 </html>
