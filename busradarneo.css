@@ -417,3 +417,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
   font: 16px/1.4 system-ui, sans-serif; box-shadow: 0 2px 12px rgba(0, 0, 0, .25);
 }
 #meldung[hidden] { display: none; }
+
+#insta {   /* Instagram-Beitrag eines Fahrzeugs */
+  box-sizing: border-box; width: min(440px, calc(100% - 20px)); max-width: none; padding: 0; border: 0; border-radius: 10px; overflow: hidden;
+  max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40px);
+  background: var(--flaeche); color: var(--text); font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 4px 24px rgba(0, 0, 0, .35);
+}
+#insta[open] { display: flex; flex-direction: column; }
+#insta::backdrop { background: rgba(0, 0, 0, .35); }
+#insta header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 4px 14px; border-bottom: 1px solid var(--linie); }
+#insta h2 { margin: 0; font-size: 16px; }
+#insta #insta-zu { width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; }
+#insta-rahmen { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#insta-rahmen iframe { display: block; width: 100%; height: 640px; border: 0; background: #fff; }
+#insta-hinweis { padding: 16px 14px 14px; }
+#insta-hinweis p { margin: 0 0 14px; }
+#insta-laden { width: 100%; height: 44px; border: 0; border-radius: 6px; background: #1a7f37; color: #fff; font: 600 15px/1 system-ui, sans-serif; cursor: pointer; }
+#insta-link { flex: none; padding: 12px 14px; border-top: 1px solid var(--linie); color: var(--blau); text-align: center; }

@@ -682,8 +682,63 @@ function busMitFoto(url, name, symbol) {
   link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
   link.innerHTML = symbol + KAMERA;
   link.setAttribute('aria-label', `${link.querySelector('svg').getAttribute('aria-label')}, Foto von ${name} öffnen`);
+  const beitrag = instagramBeitrag(url);
+  if (beitrag) link.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;   // bewusst in neuem Tab oder Fenster
+    e.preventDefault();
+    zeigeInstagram(beitrag, name);
+  });
   return link;
 }
+
+// Instagram-Beitraege erscheinen in einem Popup. Erst nach Zustimmung (gemerkt im Browser) wird etwas von Instagram geladen.
+const instaPopup = document.getElementById('insta'), instaRahmen = document.getElementById('insta-rahmen'), instaHinweis = document.getElementById('insta-hinweis');
+let instaBeitrag = '', instaErlaubt = false;
+// Adresse des Beitrags ohne Anhaengsel, oder '' bei anderen Links: /p/..., /reel/..., /tv/..., auch mit Kontoname davor
+function instagramBeitrag(url) {
+  try {
+    const { hostname, pathname } = new URL(url);
+    if (!/^(www\.|m\.)?instagram\.com$/.test(hostname)) return '';
+    const treffer = pathname.match(/^\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)\/?/);
+    return treffer ? `https://www.instagram.com/${treffer[1] === 'reels' ? 'reel' : treffer[1]}/${treffer[2]}/` : '';
+  } catch { return ''; }
+}
+function ladeInstagram() {
+  instaHinweis.hidden = true;
+  const rahmen = document.createElement('iframe');
+  rahmen.title = 'Instagram-Beitrag';
+  rahmen.allow = 'encrypted-media; picture-in-picture; web-share';
+  rahmen.src = instaBeitrag + 'embed/';
+  instaRahmen.replaceChildren(rahmen);
+}
+function zeigeInstagram(beitrag, name) {
+  instaBeitrag = beitrag;
+  document.getElementById('insta-titel').textContent = name === 'diesem Bus' ? 'Foto' : name;
+  document.getElementById('insta-link').href = beitrag;
+  instaRahmen.replaceChildren();
+  let erlaubt = instaErlaubt;
+  try { erlaubt ||= localStorage.getItem('busradar_instagram') === 'ja'; } catch { /* dann jedes Mal fragen */ }
+  instaHinweis.hidden = erlaubt;
+  instaPopup.showModal();
+  if (erlaubt) ladeInstagram();
+}
+document.getElementById('insta-laden').addEventListener('click', () => {
+  instaErlaubt = true;
+  try { localStorage.setItem('busradar_instagram', 'ja'); } catch { /* gilt dann bis zum Neuladen */ }
+  ladeInstagram();
+});
+document.getElementById('insta-zu').addEventListener('click', () => instaPopup.close());
+instaPopup.addEventListener('close', () => instaRahmen.replaceChildren());   // beendet auch Videos
+// Instagram meldet die Hoehe des Beitrags, damit nichts abgeschnitten wird
+addEventListener('message', (e) => {
+  const rahmen = instaRahmen.querySelector('iframe');
+  if (!rahmen || e.origin !== 'https://www.instagram.com' || e.source !== rahmen.contentWindow) return;
+  try {
+    const { type, details } = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+    if (type === 'MEASURE' && details.height > 100) rahmen.style.height = Math.min(details.height, 3000) + 'px';
+  } catch { /* andere Nachricht */ }
+});
+
 // Ziel, rechts oben das Bus-Symbol; darunter links die Zeilen, rechts die Verspaetung in Minuten
 function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, spaet = 0, foto = '') {
   info.className = 'info';
@@ -1143,7 +1198,8 @@ function oeffneSocket() {
 // Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen",
 //   "hersteller": "", "modell": "", "kennzeichen": "", "baujahr": "", "foto": "" }, ... }
 // fahrzeugtyp: "Gelenkbus" aendert das Symbol; antrieb: "Diesel", "Elektro" oder leer (unbekannt); leere Angaben werden nicht angezeigt.
-// foto: Adresse eines Bildes (https://...), dann bekommt das Bus-Symbol einen Fotoapparat und diesen Link.
+// foto: Adresse eines Bildes (https://...), dann bekommt das Bus-Symbol einen Fotoapparat und diesen Link;
+//   Instagram-Beitraege oeffnen sich in einem Popup, alles andere in einem neuen Tab.
 // Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin (ohne Betreiber und Antrieb); Eintraege ohne Nummer erscheinen mit ihrer Fahrzeug-ID.
 let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), gelenkbusse = new Set(), wagenDetails = new Map(), wagenFotos = new Map(), wagenAbruf = 0;
 async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
