@@ -194,11 +194,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
   box-shadow: 0 1px 6px rgba(0, 0, 0, .25); touch-action: manipulation;
 }
 #kartenmodus svg { display: block; width: 28px; height: 28px; }
-#kartenmodus .bussymbol { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-body:not(.haltestellen) #kartenmodus .bussymbol, .haltestellen #kartenmodus .hsymbol { display: none; }
+#kartenmodus .bus-symbol { width: 34px; height: auto; margin: 0; justify-self: center; fill: var(--text); }
+body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hsymbol { display: none; }
 #kartenmodus.sucht svg { animation: suche 1s ease-in-out infinite alternate; }
 #kartenmodus:focus-visible { outline: 3px solid #4a90d9; }
-.haltestellen :is(#bus-steuerung, #live-hinweis, .bus, .live-punkt) { display: none; }
+.haltestellen :is(#bus-steuerung, #live-hinweis, .live-punkt), .ohne-busse .bus { display: none; }
 #filter-taste {
   position: relative; display: flex; align-items: center; gap: 8px; min-width: 50px; height: 50px; padding: 0 13px; border: 0; border-radius: 6px; background: var(--flaeche); color: var(--text); cursor: pointer;
   box-shadow: 0 1px 6px rgba(0, 0, 0, .25); touch-action: manipulation;

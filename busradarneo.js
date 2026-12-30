@@ -2036,6 +2036,7 @@ if (karte) karte.on('style.load', () => {
   });
   legeHaltestellenAn();
   stilBereit = true;
+  zeichneStufen(true);
   zeichneAuswahl();
 });
 
@@ -2043,7 +2044,14 @@ if (karte) karte.on('style.load', () => {
 // Haltestellen: eigener Modus der Karte, ohne Busse und deren Bedienelemente
 // ---------------------------------------------------------------------------
 const kartenmodusTaste = document.getElementById('kartenmodus');
+kartenmodusTaste.insertAdjacentHTML('beforeend', busSymbol('', false));
 let haltestellenModus = false, haltestellen = null, haltestellenAbruf = null, haltestellenPopup = null;
+// Beim Wechsel erscheinen und verschwinden die Haltestellen in Ringen von der Mitte nach aussen. Jeder Ring hat zwei Ebenen: das
+// fertige Symbol und einen Kreis, der es waehrend der Bewegung vertritt (die Groesse eines Kreises laesst sich fluessig aendern)
+const RINGE = 20, WECHSEL = { karte: 1400, erst: 0, dann: 450, verteilt: 650, einzeln: 300 };   // Millisekunden
+const GROESSE = [[10, .3], [13, .65], [15, 1], [18, 1.3]];   // Zoomstufe, Groesse des Symbols
+const stufen = Array(RINGE).fill(0), gezeichneteStufen = [];   // 0 = weg, 1 = ganz da, kurz darueber beim Aufpoppen
+const symbolEbenen = stufen.map((_, k) => `haltestellen-${k}`);
 const haltestellenDaten = () => haltestellen || { type: 'FeatureCollection', features: [] };
 
 function haltestellenSymbol(masstab) {   // gelber Kreis mit gruenem Rand und H, 20 Pixel gross
@@ -2059,60 +2067,153 @@ function haltestellenSymbol(masstab) {   // gelber Kreis mit gruenem Rand und H,
 function legeHaltestellenAn() {   // nach jedem Laden des Kartenstils
   karte.addImage('haltestelle', haltestellenSymbol(4), { pixelRatio: 4 });
   karte.addSource('haltestellen', { type: 'geojson', data: haltestellenDaten() });
-  karte.addLayer({
-    id: 'haltestellen', type: 'symbol', source: 'haltestellen',
-    layout: {
-      visibility: haltestellenModus ? 'visible' : 'none',
-      'icon-image': 'haltestelle', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 10, .3, 13, .65, 15, 1, 18, 1.3]
-    }
+  const sofort = { duration: 0 };
+  symbolEbenen.forEach((id, k) => {
+    const filter = ['==', ['get', 'ring'], k];
+    karte.addLayer({
+      id: id + '-kreis', type: 'circle', source: 'haltestellen', filter,
+      paint: {
+        'circle-color': '#ffd500', 'circle-stroke-color': '#00703c', 'circle-radius': 0, 'circle-stroke-width': 0, 'circle-opacity': 0, 'circle-stroke-opacity': 0,
+        'circle-radius-transition': sofort, 'circle-stroke-width-transition': sofort, 'circle-opacity-transition': sofort, 'circle-stroke-opacity-transition': sofort
+      }
+    });
+  });
+  symbolEbenen.forEach((id, k) => {
+    karte.addLayer({
+      id, type: 'symbol', source: 'haltestellen', filter: ['==', ['get', 'ring'], k],
+      layout: {
+        'icon-image': 'haltestelle', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+        'icon-size': ['interpolate', ['linear'], ['zoom'], ...GROESSE.flat()]
+      },
+      paint: { 'icon-opacity': 0, 'icon-opacity-transition': sofort }
+    });
   });
 }
-function ladeHaltestellen() {
-  haltestellenAbruf ??= (async () => {
-    kartenmodusTaste.classList.add('sucht');
+function symbolGroesse(zoom) {
+  if (zoom <= GROESSE[0][0]) return GROESSE[0][1];
+  for (let i = 1; i < GROESSE.length; i++) {
+    const [z0, g0] = GROESSE[i - 1], [z1, g1] = GROESSE[i];
+    if (zoom <= z1) return g0 + (g1 - g0) * (zoom - z0) / (z1 - z0);
+  }
+  return GROESSE.at(-1)[1];
+}
+function zeichneStufen(alle = false) {
+  if (!stilBereit) return;
+  const g = symbolGroesse(karte.getZoom()), setze = (id, werte) => { for (const [name, wert] of Object.entries(werte)) karte.setPaintProperty(id, name, wert, { validate: false }); };
+  stufen.forEach((s, k) => {
+    if (!alle && gezeichneteStufen[k] === s) return;
+    gezeichneteStufen[k] = s;
+    const bewegt = s > 0 && s !== 1;
+    setze(symbolEbenen[k], { 'icon-opacity': s >= 1 ? 1 : 0 });
+    setze(symbolEbenen[k] + '-kreis', { 'circle-radius': 8 * g * s, 'circle-stroke-width': 2 * g * s, 'circle-opacity': bewegt ? 1 : 0, 'circle-stroke-opacity': bewegt ? 1 : 0 });
+  });
+}
+let stufenBild = 0, busTimer = 0, busBewegungen = [];
+const aufpoppen = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;   // schiesst kurz ueber das Ziel hinaus
+function bewegeHaltestellen(an, warten) {
+  cancelAnimationFrame(stufenBild);
+  const ab = performance.now() + warten, ziel = an ? 1 : 0;
+  const bild = () => {
+    let fertig = true;
+    const vergangen = performance.now() - ab;
+    stufen.forEach((s, k) => {
+      const u = wenigerBewegung.matches ? 1 : Math.min(1, Math.max(0, (vergangen - k / (RINGE - 1) * WECHSEL.verteilt) / WECHSEL.einzeln));
+      if (u < 1) fertig = false;
+      if (s !== ziel) stufen[k] = u === 1 ? ziel : u === 0 ? 1 - ziel : an ? Math.max(0, aufpoppen(u)) : 1 - u * u;
+      if (stufen[k] === 1 && u < 1 && an) stufen[k] = 1.0001;
+    });
+    zeichneStufen();
+    if (!fertig) stufenBild = requestAnimationFrame(bild);
+  };
+  bild();
+}
+function bewegeBusse(an, warten) {   // einer nach dem anderen, von der Mitte nach aussen
+  clearTimeout(busTimer);
+  busBewegungen.forEach((b) => b.cancel());
+  busBewegungen = [];
+  if (an) document.body.classList.remove('ohne-busse');
+  if (wenigerBewegung.matches) { document.body.classList.toggle('ohne-busse', !an); return; }
+  const mitte = karte.project(CONFIG.zentrum), abstand = (m) => { const p = karte.project(m.getLngLat()); return Math.hypot(p.x - mitte.x, p.y - mitte.y); };
+  const liste = [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)].filter((m) => !m.getElement().classList.contains('weg'))
+    .map((m) => [abstand(m), m.getElement()]).sort((x, y) => x[0] - y[0]);
+  const weg = { width: '0px', height: '0px', fontSize: '0px', borderWidth: '0px', boxShadow: '0 0 0 rgba(0, 0, 0, 0)' };
+  busBewegungen = liste.map(([, el], i) => el.animate(an ? [weg, {}] : [{}, weg], {
+    delay: warten + i / Math.max(1, liste.length - 1) * WECHSEL.verteilt, duration: WECHSEL.einzeln, fill: an ? 'backwards' : 'both',
+    easing: an ? 'cubic-bezier(.3, 1.6, .6, 1)' : 'ease-in'
+  }));
+  if (!an) busTimer = setTimeout(() => {   // fertig: ganz ausblenden, auch Busse, die inzwischen dazugekommen sind
+    document.body.classList.add('ohne-busse');
+    busBewegungen.forEach((b) => b.cancel());
+    busBewegungen = [];
+  }, warten + WECHSEL.verteilt + WECHSEL.einzeln);
+}
+function ladeHaltestellen() {   // liefert true, sobald die Haltestellen da sind
+  if (haltestellen) return Promise.resolve(true);
+  return haltestellenAbruf ??= (async () => {
     try {
       const antwort = await fetch(CONFIG.haltestellenUrl, { signal: AbortSignal.timeout(15000) });
       if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
       const daten = await antwort.json();
       if (!Array.isArray(daten.features) || !daten.features.length) throw new Error('Unerwartetes Format');
-      haltestellen = { type: 'FeatureCollection', features: daten.features.filter((f) => f.geometry?.type === 'Point' && f.properties?.lbez) };
+      const { clientWidth, clientHeight } = document.getElementById('karte');
+      const rand = Math.hypot(clientWidth, clientHeight) / 2 * 48000 / 2 ** CONFIG.zoom;   // Meter von der Mitte bis in die Ecke des Startausschnitts
+      haltestellen = {
+        type: 'FeatureCollection', features: daten.features.filter((f) => f.geometry?.type === 'Point' && f.properties?.lbez).map((f) => ({
+          type: 'Feature', geometry: f.geometry,
+          properties: { ...f.properties, ring: Math.min(RINGE - 1, Math.floor(meterZwischen(f.geometry.coordinates, CONFIG.zentrum) / rand * RINGE)) }
+        }))
+      };
       if (stilBereit) karte.getSource('haltestellen').setData(haltestellen);
+      return true;
     } catch (e) {
       console.warn('Haltestellen nicht abrufbar:', e);
-      if (haltestellenModus) { waehleKartenmodus(false); zeigeKurz('Haltestellen konnten nicht geladen werden'); }
-    } finally {
-      kartenmodusTaste.classList.remove('sucht');
-      haltestellenAbruf = null;
-    }
+      return false;
+    } finally { haltestellenAbruf = null; }
   })();
 }
-function waehleKartenmodus(an) {
+async function waehleKartenmodus(an) {
   haltestellenModus = an;
-  document.body.classList.toggle('haltestellen', an);   // blendet Busse und ihre Bedienelemente aus
+  document.body.classList.toggle('haltestellen', an);   // blendet die Bedienelemente der Busse aus
   kartenmodusTaste.setAttribute('aria-label', an ? 'Busse anzeigen' : 'Haltestellen anzeigen');
   kartenmodusTaste.title = an ? 'Busse' : 'Haltestellen';
   haltestellenPopup?.remove();
   haltestellenPopup = null;
-  if (an) {
-    folge = null;
-    for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) if (m.getPopup().isOpen()) m.togglePopup();
-    if (!haltestellen) ladeHaltestellen();
+  folge = null;
+  for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) if (m.getPopup().isOpen()) m.togglePopup();
+  karte.getCanvas().style.cursor = '';
+  karte.easeTo({ center: CONFIG.zentrum, zoom: CONFIG.zoom, duration: WECHSEL.karte, easing: easeInOut });
+  if (!an) {
+    bewegeHaltestellen(false, WECHSEL.erst);
+    bewegeBusse(true, WECHSEL.dann);
+    return;
   }
-  if (stilBereit) karte.setLayoutProperty('haltestellen', 'visibility', an ? 'visible' : 'none');
+  bewegeBusse(false, WECHSEL.erst);
+  const beginn = performance.now();
+  if (!haltestellen) kartenmodusTaste.classList.add('sucht');
+  const da = await ladeHaltestellen();
+  kartenmodusTaste.classList.remove('sucht');
+  if (!haltestellenModus) return;   // inzwischen zurueckgeschaltet
+  if (da) bewegeHaltestellen(true, Math.max(0, WECHSEL.dann - (performance.now() - beginn)));
+  else { waehleKartenmodus(false); zeigeKurz('Haltestellen konnten nicht geladen werden'); }
 }
 // naechste Haltestelle, hoechstens 16 Pixel neben dem Tipp
 function haltestelleBei({ x, y }) {
   if (!haltestellenModus || !stilBereit) return null;
   let beste = null, abstand = Infinity;
-  for (const f of karte.queryRenderedFeatures([[x - 16, y - 16], [x + 16, y + 16]], { layers: ['haltestellen'] })) {
+  for (const f of karte.queryRenderedFeatures([[x - 16, y - 16], [x + 16, y + 16]], { layers: symbolEbenen })) {
     const p = karte.project(f.geometry.coordinates), d = Math.hypot(p.x - x, p.y - y);
     if (d < abstand) { beste = f; abstand = d; }
   }
   return beste;
 }
 if (karte) {
-  kartenmodusTaste.addEventListener('click', () => waehleKartenmodus(!haltestellenModus));
+  let gesperrt = 0;   // waehrend der Bewegung zaehlt kein weiterer Tipp
+  kartenmodusTaste.addEventListener('click', () => {
+    if (performance.now() < gesperrt) return;
+    if (!wenigerBewegung.matches) gesperrt = performance.now() + WECHSEL.karte;
+    waehleKartenmodus(!haltestellenModus);
+  });
+  karte.on('load', () => setTimeout(ladeHaltestellen, 2000));   // schon vorab, damit der erste Wechsel fluessig ist
   karte.on('click', (e) => {
     const f = haltestelleBei(e.point);
     if (!f) return;   // ein offenes Popup schliesst die Karte selbst
