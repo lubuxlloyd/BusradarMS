@@ -13,6 +13,7 @@ const CONFIG = {
   liveSocket: 'wss://websocket.busradar.conterra.de',   // Ersatz, falls liveUrl nicht erreichbar ist
   haltestellenZoom: 16.5,  // mindestens so nah zeigt die Karte eine angetippte Haltestelle, damit Straßennamen lesbar sind
   haltestellenUrl: 'https://rest.busradar.conterra.de/prod/haltestellen',
+  abfahrtenVorschau: 5400, // Sekunden: so weit im Voraus zeigt das Popup einer Haltestelle Abfahrten
   liveTakt: 30,            // Sekunden zwischen zwei Abfragen
   liveMaxVerspaetung: 300, // Sekunden: mehr Verspätung rechnet die Ansicht Live nicht ein
   liveGleiten: 10,         // Sekunden, in denen der rote Punkt zur neuen Position wandert
@@ -2247,9 +2248,81 @@ function bewegeTafel(auf, danach) {
   tafelBewegung = bewegung;
   bewegung.onfinish = () => { tafelBewegung = null; danach(); bewegung.cancel(); };
 }
+// Abfahrten der ausgewaehlten Haltestelle, nur solche, deren Bus gerade Livedaten sendet. Beide Quellen nennen dieselbe Fahrtkennung
+const abfahrtenListe = document.getElementById('haltestelle-inhalt');
+let abfahrten = null, abfahrtenFehler = false, abfahrtenNr = '', abfahrtenTakt = 0, abfahrtenAbruf = 0, abfahrtenStand = '';
+async function holeAbfahrten() {
+  const abruf = ++abfahrtenAbruf;
+  try {
+    const antwort = await fetch(`${CONFIG.haltestellenUrl}/${encodeURIComponent(abfahrtenNr)}/abfahrten?sekunden=${CONFIG.abfahrtenVorschau}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+    const daten = await antwort.json();
+    if (!Array.isArray(daten)) throw new Error('Unerwartetes Format');
+    if (abruf !== abfahrtenAbruf) return;
+    abfahrten = daten.filter((a) => a?.fahrtbezeichner && String(a.einsteigeverbot) !== 'true')
+      .map((a) => ({ fahrt: a.fahrtbezeichner, linie: String(a.linientext || '?'), ziel: a.richtungstext || 'unbekannt', ab: +(a.tatsaechliche_abfahrtszeit || a.abfahrtszeit) }))
+      .filter((a) => a.ab > 0).sort((a, b) => a.ab - b.ab || vergleicheLinien(a.linie, b.linie));
+    abfahrtenFehler = false;
+  } catch (e) {
+    if (abruf !== abfahrtenAbruf) return;
+    console.warn('Abfahrten nicht abrufbar:', e);
+    abfahrtenFehler = true;   // zuletzt geladene bleiben stehen
+  }
+  zeichneAbfahrten();
+}
+function zeichneAbfahrten() {
+  const jetzt = Date.now() / 1000, zeilen = [];
+  for (const a of abfahrten || []) {
+    const bus = live.meldungen.get(a.fahrt), rest = a.ab - jetzt;
+    if (!bus || jetzt - bus.zeit > CONFIG.liveMaxAlter || rest < -30) continue;
+    zeilen.push({
+      linie: a.linie, ziel: a.ziel, min: Math.max(0, Math.floor(rest / 60)), antrieb: antriebe.get(bus.id) || '', gelenkbus: gelenkbusse.has(bus.id),
+      foto: insider ? wagenFotos.get(bus.id) || '' : '', wagen: insider ? wagennummern.get(bus.id) || '' : ''
+    });
+  }
+  const hinweis = zeilen.length ? '' : abfahrten ? 'Zurzeit keine Abfahrten mit Livedaten' : abfahrtenFehler ? 'Abfahrten konnten nicht geladen werden' : 'Abfahrten werden geladen …';
+  const stand = JSON.stringify([hinweis, zeilen]);
+  if (stand === abfahrtenStand) return;   // nichts Neues: Antippen und Vorlesen nicht stoeren
+  abfahrtenStand = stand;
+  if (hinweis) {
+    const p = document.createElement('p');
+    p.textContent = hinweis;
+    abfahrtenListe.replaceChildren(p);
+    return;
+  }
+  const ul = document.createElement('ul');
+  ul.append(...zeilen.map((z) => {
+    const li = document.createElement('li');
+    li.innerHTML = '<b></b><span class="ziel"></span><span class="fahrzeug"></span><span class="min"></span>';
+    const [linie, ziel, fahrzeug, min] = li.children, symbol = busSymbol(z.antrieb, z.gelenkbus);
+    linie.textContent = z.linie;
+    ziel.textContent = z.ziel.replace(/\//g, '/\u200b');   // darf nach dem Schraegstrich umbrechen
+    if (z.foto) fahrzeug.append(busMitFoto(z.foto, z.wagen ? `Wagen ${z.wagen}` : 'diesem Bus', symbol)); else fahrzeug.innerHTML = symbol;
+    min.textContent = z.min ? `${z.min} min` : 'jetzt';
+    return li;
+  }));
+  abfahrtenListe.replaceChildren(ul);
+}
+function starteAbfahrten(nr) {
+  abfahrtenNr = String(nr);
+  abfahrten = null;
+  abfahrtenFehler = false;
+  abfahrtenListe.scrollTop = 0;
+  zeichneAbfahrten();
+  holeAbfahrten();
+  clearInterval(abfahrtenTakt);
+  let runde = 0;
+  abfahrtenTakt = setInterval(() => { if (document.hidden) return; if (++runde * 5 % CONFIG.liveTakt) zeichneAbfahrten(); else holeAbfahrten(); }, 5000);
+}
+function beendeAbfahrten() {
+  clearInterval(abfahrtenTakt);
+  abfahrtenAbruf++;   // laufenden Abruf nicht mehr anzeigen
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && gewaehlteHaltestelle) holeAbfahrten(); });
 function oeffneHaltestelle(f) {
   gewaehlteHaltestelle = f.geometry.coordinates;
   document.getElementById('haltestelle-name').textContent = f.properties.lbez;
+  starteAbfahrten(f.properties.nr);
   haltestellenTafel.hidden = false;
   bewegeTafel(true, () => document.body.classList.add('haltestelle-offen'));
   haltestellenTafel.focus({ preventScroll: true });
@@ -2260,6 +2333,7 @@ function oeffneHaltestelle(f) {
 function schliesseHaltestelle(moduswechsel = false) {
   if (!gewaehlteHaltestelle) return;
   gewaehlteHaltestelle = null;
+  beendeAbfahrten();
   document.body.classList.remove('haltestelle-offen');
   bewegeTafel(false, () => { haltestellenTafel.hidden = true; });
   entferneMarke(moduswechsel);
