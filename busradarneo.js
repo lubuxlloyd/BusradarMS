@@ -674,8 +674,17 @@ function busSymbol(antrieb, gelenkbus) {
     + (diesel ? '<g class="rauch"><circle cx="7.3" cy="11.8" r="1"/><circle cx="5" cy="9.9" r="1.5"/><circle cx="2.3" cy="6.6" r="1.8"/><circle cx="4.9" cy="6" r="2.1"/><circle cx="3.1" cy="4.2" r="1.8"/></g>' : '')
     + `<g transform="translate(${links} 0)"><path fill-rule="evenodd" d="${gelenkbus ? GELENK_FORM : SOLO_FORM}"/>${raeder}</g></svg>`;
 }
-// Ziel, rechts oben das Bus-Symbol; darunter links die Zeilen, rechts die Verspaetung in Minuten
-function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, spaet = 0) {
+// Kleiner Fotoapparat, der das Bild des Fahrzeugs in einem neuen Tab oeffnet
+function fotoLink(url, name) {
+  const link = document.createElement('a');
+  link.className = 'foto';
+  link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+  link.setAttribute('aria-label', `Foto von ${name} öffnen`);
+  link.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill-rule="evenodd" d="M9 4h6l1.8 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h3.2zM12 8.2a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 0 0 0-9.6zM12 10.2a2.8 2.8 0 1 1 0 5.6a2.8 2.8 0 0 1 0-5.6z"/></svg>';
+  return link;
+}
+// Ziel, rechts oben das Bus-Symbol; darunter links die Zeilen, rechts die Verspaetung in Minuten und der Fotoapparat
+function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, spaet = 0, foto = '') {
   info.className = 'info';
   info.innerHTML = '<strong></strong>' + busSymbol(antrieb, gelenkbus)
     + (spaet ? `<span class="spaet" role="img" aria-label="${spaet} min Verspätung">+${spaet}</span>` : '');
@@ -685,6 +694,7 @@ function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, sp
     zeile.textContent = text;
     return zeile;
   }));
+  if (foto) info.append(fotoLink(foto, zeilen[0] || 'diesem Bus'));
   return info;
 }
 
@@ -904,7 +914,7 @@ schieber.addEventListener('keydown', (e) => {
 let fahrzeugeStand = '', fahrzeugGewaehlt = false;
 function zeichneFahrzeuge() {
   if (!insider) return;   // der Tab ist dann ausgeblendet
-  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(id), antrieb: antriebe.get(id) || '', gelenkbus: gelenkbusse.has(id), details: wagenDetails.get(id) || [] }))
+  const liste = [...liveMarker].map(([id, l]) => ({ id, linie: l.linie, ziel: l.ziel, wagen: l.wagen, firma: betreiberVon(id), antrieb: antriebe.get(id) || '', gelenkbus: gelenkbusse.has(id), details: wagenDetails.get(id) || [], foto: wagenFotos.get(id) || '' }))
     .filter((f) => linienWahl.hat(f.linie) && betreiberWahl.hat(f.firma) && antriebPasst(f.antrieb))
     .sort((a, b) => !a.wagen - !b.wagen || (a.wagen || a.id).localeCompare(b.wagen || b.id));   // erst Wagennummern, dann IDs
   const stand = JSON.stringify(liste);
@@ -940,6 +950,7 @@ function zeichneFahrzeuge() {
     knopf.insertAdjacentHTML('beforeend', busSymbol(f.antrieb, f.gelenkbus));   // vorgelesen wird die Antriebsart ueber die Taste
     knopf.addEventListener('click', () => zeigeFahrzeug(f.id));
     li.append(knopf);
+    if (f.foto) { li.className = 'mit-foto'; li.append(fotoLink(f.foto, `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}`)); }
     return li;
   }));
   inhalt.replaceChildren(ul);
@@ -1129,10 +1140,11 @@ function oeffneSocket() {
 }
 
 // Externe Datei: { "FAHRZEUG-ID": { "nummer": "1234", "betreiber": "Stadtwerke", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen",
-//   "hersteller": "", "modell": "", "kennzeichen": "", "baujahr": "" }, ... }
+//   "hersteller": "", "modell": "", "kennzeichen": "", "baujahr": "", "foto": "" }, ... }
 // fahrzeugtyp: "Gelenkbus" aendert das Symbol; antrieb: "Diesel", "Elektro" oder leer (unbekannt); leere Angaben werden nicht angezeigt.
+// foto: Adresse eines Bildes (https://...), dann erscheint ein Fotoapparat mit diesem Link.
 // Die Kurzform "FAHRZEUG-ID": "1234" gilt weiterhin (ohne Betreiber und Antrieb); Eintraege ohne Nummer erscheinen mit ihrer Fahrzeug-ID.
-let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), gelenkbusse = new Set(), wagenDetails = new Map(), wagenAbruf = 0;
+let wagennummern = new Map(), wagenBetreiber = new Map(), antriebe = new Map(), gelenkbusse = new Set(), wagenDetails = new Map(), wagenFotos = new Map(), wagenAbruf = 0;
 async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
   const abruf = ++wagenAbruf;
   let ergebnis;
@@ -1141,13 +1153,20 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     const url = CONFIG.wagenUrl + (erzwingen ? '?neu=' + Date.now() : '');
     const antwort = await fetch(url, { cache: erzwingen ? 'reload' : 'no-store' });
     if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
-    const neu = new Map(), neuAntriebe = new Map(), neuBetreiber = new Map(), neuGelenk = new Set(), neuDetails = new Map();
+    const neu = new Map(), neuAntriebe = new Map(), neuBetreiber = new Map(), neuGelenk = new Set(), neuDetails = new Map(), neuFotos = new Map();
     for (const [id, eintrag] of Object.entries(await antwort.json())) {
       const nr = eintrag && typeof eintrag === 'object' ? eintrag.nummer : eintrag;
       if (/gelenk/i.test(eintrag?.fahrzeugtyp)) neuGelenk.add(id.trim());   // Gelenkbus, Gelenkwagen
       const [hersteller, modell, kennzeichen, baujahr] = ['hersteller', 'modell', 'kennzeichen', 'baujahr'].map((feld) => String(eintrag?.[feld] ?? '').trim());
       const details = [[hersteller, modell].filter(Boolean).join(' '), [kennzeichen, baujahr && 'Baujahr ' + baujahr].filter(Boolean).join(', ')].filter(Boolean);
       if (details.length) neuDetails.set(id.trim(), details);   // bis zu zwei Zeilen
+      const foto = String(eintrag?.foto ?? '').trim();
+      if (foto) {
+        let ziel = null;
+        try { ziel = new URL(foto, location.href); } catch { /* wird unten gemeldet */ }
+        if (ziel && /^https?:$/.test(ziel.protocol)) neuFotos.set(id.trim(), ziel.href);   // nur Webadressen
+        else console.warn(`wagennummern.json: Foto "${foto}" bei ${id} ist keine Webadresse`);
+      }
       const firma = String(eintrag?.betreiber ?? '').trim();
       if (firma) neuBetreiber.set(id.trim(), BETREIBER.find((n) => n.toLowerCase() === firma.toLowerCase()) || firma);
       const angabe = String(eintrag?.antrieb ?? '').trim(), antrieb = { diesel: 'Diesel', elektro: 'Elektro' }[angabe.toLowerCase()];
@@ -1163,6 +1182,7 @@ async function ladeWagennummern(erzwingen = false, was = 'Wagennummern') {
     wagenBetreiber = neuBetreiber;
     gelenkbusse = neuGelenk;
     wagenDetails = neuDetails;
+    wagenFotos = neuFotos;
     zeichneLive();
     wendeFilterAn();
     ergebnis = `${was} neu geladen (${neu.size} zugeordnet)`;
@@ -1882,8 +1902,9 @@ function zeichneLive() {
     const nahe = !!standortOrt && meterZwischen(standortOrt, l.live) <= CONFIG.naheUmkreis;   // gemeldete Position des Busses
     const zeilen = insider || nahe ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`, ...(wagenDetails.get(id) || [])] : [];
     const spaet = l.abstand > CONFIG.verspaetungAb && m.delay > 0 ? Math.round(m.delay / 60) : 0;   // volle Minuten, Verfruehung zaehlt nicht
-    const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, spaet]);
-    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, spaet); }
+    const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), foto = insider || nahe ? wagenFotos.get(id) || '' : '';
+    const stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, spaet, foto]);
+    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, spaet, foto); }
   }
   zeichneAuswahl();
 }
