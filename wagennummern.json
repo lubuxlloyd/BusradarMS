@@ -95,5 +95,7 @@
   "UG3S27Q": { "nummer": "5471", "betreiber": "Erfmann", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-GE-871", "baujahr": "2026", "foto": "" },
   "KWM44BI": { "nummer": "2356", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2356", "baujahr": "2023", "foto": "" },
   "VTNSKHY": { "nummer": "2455", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2455", "baujahr": "2024", "foto": "" },
-  "NTJVQ6I": { "nummer": "2375", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2375", "baujahr": "2023", "foto": "" }
+  "NTJVQ6I": { "nummer": "2375", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2375", "baujahr": "2023", "foto": "" },
+  "T7JBTXA": { "nummer": "2077", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "VDL", "modell": "Citea", "kennzeichen": "MS-ST-2077", "baujahr": "2020", "foto": "" },
+  "SBC4BDQ": { "nummer": "2148", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2148", "baujahr": "2021", "foto": "" }
 }
