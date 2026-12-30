@@ -879,7 +879,7 @@ function wendeFilterAn() {
   const text = `${sichtbar} von ${gesamt}`;
   if (filterTaste.dataset.anzahl !== text) {
     filterTaste.dataset.anzahl = text;
-    filterAnzahl.firstElementChild.textContent = sichtbar;   // schraeger Bruch; vorgelesen wird die Beschriftung der Taste
+    filterAnzahl.firstElementChild.textContent = sichtbar;   // Bruch; vorgelesen wird die Beschriftung der Taste
     filterAnzahl.lastElementChild.textContent = gesamt;
     filterTaste.setAttribute('aria-label', `Busse filtern, ${text} werden angezeigt`);
   }
