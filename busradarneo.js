@@ -2337,11 +2337,14 @@ function neueSeite(f) {
   el.className = 'seite';
   el.innerHTML = '<header><h2></h2></header><div class="inhalt"></div>';
   el.querySelector('h2').textContent = f.properties.lbez;
-  return { el, inhalt: el.lastChild, name: f.properties.lbez, nr: String(f.properties.nr), ort: f.geometry.coordinates, abfahrten: null, fehler: false, abruf: 0, stand: '' };
+  return { el, punkt: document.createElement('i'), inhalt: el.lastChild, name: f.properties.lbez, nr: String(f.properties.nr), ort: f.geometry.coordinates, abfahrten: null, fehler: false, abruf: 0, stand: '' };
 }
 const seiteNeben = (seite, schritt) => seiten[(seiten.indexOf(seite) + schritt + seiten.length) % seiten.length];
 function zeichneSeiten() {
   for (const seite of seiten) {
+    const s = seite === stelle ? 1 - Math.abs(anteil) : seite === nachbarseite ? Math.abs(anteil) : 0;   // Punkt: waechst und faerbt sich mit dem Finger
+    seite.punkt.style.width = 7 + 11 * s + 'px';
+    seite.punkt.style.opacity = .3 + .7 * s;
     const lage = seite === stelle ? -anteil : anteil && seite === nachbarseite ? Math.sign(anteil) - anteil : null;
     seite.el.style.visibility = lage === null ? 'hidden' : '';
     seite.el.style.transform = `translateX(${(lage || 0) * 100}%)`;
@@ -2513,7 +2516,12 @@ function oeffneHaltestelle(f) {
     .sort((a, b) => a.properties.lbez.localeCompare(b.properties.lbez, 'de', { numeric: true }) || a.properties.nr - b.properties.nr));
   cancelAnimationFrame(seitenBild);
   seiten = gruppe.map(neueSeite);
-  seitenFeld.replaceChildren(...seiten.map((seite) => seite.el));
+  const punkte = document.createElement('div');
+  punkte.className = 'punkte';
+  punkte.setAttribute('aria-hidden', 'true');
+  punkte.append(...seiten.map((seite) => seite.punkt));
+  seitenFeld.replaceChildren(...seiten.map((seite) => seite.el), punkte);
+  seitenFeld.classList.toggle('mehrere', seiten.length > 1);
   seiten.forEach(zeichneAbfahrten);
   stelle = seiten.find((seite) => seite.nr === String(f.properties.nr));
   nachbarseite = gewaehlteSeite = zug = null;
