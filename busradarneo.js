@@ -1017,6 +1017,7 @@ function zeichneFahrzeuge() {
     knopf.append(nummer, text);
     if (!f.foto) knopf.insertAdjacentHTML('beforeend', busSymbol(f.antrieb, f.gelenkbus));   // vorgelesen wird die Antriebsart ueber die Taste
     knopf.addEventListener('click', () => zeigeFahrzeug(f.id));
+    beiLangemDruck(knopf, () => oeffneTermin(f.id));
     li.append(knopf);
     if (f.foto) { li.className = 'mit-foto'; li.append(busMitFoto(f.foto, `${f.wagen ? 'Wagen' : 'Fahrzeug'} ${nummer.textContent}`, busSymbol(f.antrieb, f.gelenkbus))); }
     return li;
@@ -1887,6 +1888,42 @@ async function ladeKalender() {
     console.warn('Kalender:', e);
   }
 }
+
+// Langer Druck auf einen Bus in der Fahrzeugliste: Maske mit Beginn und Ende seiner Fahrt. Die Taste oeffnet den ausgefuellten
+// Termin im Google Kalender des Geraets, gespeichert wird er erst dort. Schreibrechte braucht die App dafuer nicht.
+const terminMaske = document.getElementById('termin'), terminVon = document.getElementById('termin-von'), terminBis = document.getElementById('termin-bis');
+const terminFehler = document.getElementById('termin-fehler');
+let terminTitel = '';
+const alsEingabe = (ms) => {   // Ortszeit Muenster im Format der Eingabefelder
+  const b = berlin(ms), z = (n) => String(n).padStart(2, '0');
+  return `${b.year}-${z(b.month)}-${z(b.day)}T${z(b.hour)}:${z(b.minute)}`;
+};
+function oeffneTermin(id) {
+  const m = live.fahrzeuge.get(id), wagen = liveMarker.get(id)?.wagen;
+  if (!m || terminMaske.open) return;
+  navigator.vibrate?.(20);
+  terminTitel = `Wagen ${wagen || id}`;
+  document.getElementById('termin-titel').textContent = terminTitel;
+  document.getElementById('termin-fahrt').textContent = `${m.linie}: ${m.ziel}`;
+  terminVon.value = alsEingabe(m.start * 1000);
+  terminBis.value = alsEingabe(m.ende * 1000);
+  terminFehler.textContent = '';
+  terminMaske.showModal();
+}
+for (const feld of [terminVon, terminBis]) feld.addEventListener('input', () => { terminFehler.textContent = ''; });
+document.getElementById('termin-zu').addEventListener('click', () => terminMaske.close());
+document.getElementById('termin-hinzu').addEventListener('click', (e) => {
+  const fehler = !terminVon.value || !terminBis.value ? 'Bitte Beginn und Ende angeben.' : terminBis.value <= terminVon.value ? 'Das Ende muss nach dem Beginn liegen.' : '';
+  terminFehler.textContent = fehler;
+  if (fehler) { e.preventDefault(); return; }
+  const kurz = (wert) => wert.slice(0, 16).replace(/[-:]/g, '') + '00', angaben = new URLSearchParams({
+    action: 'TEMPLATE', text: terminTitel, dates: `${kurz(terminVon.value)}/${kurz(terminBis.value)}`, ctz: 'Europe/Berlin'
+  });
+  const ziel = String(kalender?.kalenderId ?? '').trim();
+  if (ziel) angaben.set('src', ziel);   // waehlt gleich den Kalender aus, der die Busse markiert
+  e.currentTarget.href = `https://calendar.google.com/calendar/render?${angaben}`;
+  setTimeout(() => terminMaske.close());
+});
 
 function zeichneLive() {
   if (!karte) return;

@@ -434,3 +434,26 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 #insta-hinweis { padding: 16px 14px 14px; }
 #insta-hinweis p { margin: 0 0 14px; }
 #insta-laden { width: 100%; height: 44px; border: 0; border-radius: 6px; background: #1a7f37; color: #fff; font: 600 15px/1 system-ui, sans-serif; cursor: pointer; }
+
+#termin {   /* Termin für ein Fahrzeug, geht ausgefüllt an den Google Kalender */
+  box-sizing: border-box; width: min(340px, calc(100% - 20px)); padding: 0; border: 0; border-radius: 10px;
+  background: var(--flaeche); color: var(--text); font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 4px 24px rgba(0, 0, 0, .35);
+}
+#termin::backdrop { background: rgba(0, 0, 0, .35); }
+#termin header { display: flex; align-items: center; border-bottom: 1px solid var(--linie); }
+#termin h2 { margin: 0; font-size: 16px; }
+#termin-zu { width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; }
+#termin-inhalt { display: grid; gap: 12px; padding: 12px 14px 14px; }
+#termin p { margin: 0; }
+#termin label { display: grid; gap: 4px; font-size: 13px; color: var(--text-leise); }
+#termin input {   /* 16 Pixel, sonst zoomt iOS */
+  box-sizing: border-box; width: 100%; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid var(--linie); border-radius: 6px; -webkit-appearance: none; appearance: none;
+  background: var(--flaeche); color: var(--text); font: 16px/1 system-ui, sans-serif; text-align: left;
+}
+[data-modus='dunkel'] #termin input { color-scheme: dark; }
+#termin-fehler { color: #d91e18; font-size: 13px; }
+[data-modus='dunkel'] #termin-fehler { color: #ff8a80; }
+#termin-fehler:empty { display: none; }
+#termin-hinzu { display: grid; place-items: center; height: 46px; border-radius: 6px; background: #1a7f37; color: #fff; font-weight: 600; text-decoration: none; }
+#termin a:focus-visible, #termin button:focus-visible, #termin input:focus-visible { outline: 3px solid #4a90d9; }
+#tab-inhalt-fahrzeuge button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }   /* langer Druck öffnet die Termin-Maske */
