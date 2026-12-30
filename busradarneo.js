@@ -2045,7 +2045,7 @@ if (karte) karte.on('style.load', () => {
 // ---------------------------------------------------------------------------
 const kartenmodusTaste = document.getElementById('kartenmodus');
 kartenmodusTaste.insertAdjacentHTML('beforeend', busSymbol('', false));
-let haltestellenModus = false, haltestellen = null, haltestellenAbruf = null, haltestellenPopup = null;
+let haltestellenModus = false, haltestellen = null, haltestellenAbruf = null, gewaehlteHaltestelle = null;
 // Beim Wechsel erscheinen und verschwinden die Haltestellen in Ringen von der Mitte nach aussen. Jeder Ring hat zwei Ebenen: das
 // fertige Symbol und einen Kreis, der es waehrend der Bewegung vertritt (die Groesse eines Kreises laesst sich fluessig aendern)
 const RINGE = 20, WECHSEL = { karte: 1400, erst: 0, dann: 450, verteilt: 650, einzeln: 300 };   // Millisekunden
@@ -2176,8 +2176,7 @@ async function waehleKartenmodus(an) {
   document.body.classList.toggle('haltestellen', an);   // blendet die Bedienelemente der Busse aus
   kartenmodusTaste.setAttribute('aria-label', an ? 'Busse anzeigen' : 'Haltestellen anzeigen');
   kartenmodusTaste.title = an ? 'Busse' : 'Haltestellen';
-  haltestellenPopup?.remove();
-  haltestellenPopup = null;
+  schliesseHaltestelle();
   folge = null;
   for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) if (m.getPopup().isOpen()) m.togglePopup();
   karte.getCanvas().style.cursor = '';
@@ -2196,6 +2195,34 @@ async function waehleKartenmodus(an) {
   if (da) bewegeHaltestellen(true, Math.max(0, WECHSEL.dann - (performance.now() - beginn)));
   else { waehleKartenmodus(false); zeigeKurz('Haltestellen konnten nicht geladen werden'); }
 }
+// Popup einer Haltestelle: im Hochformat in den unteren, im Querformat in den rechten zwei Dritteln. Die Haltestelle steht im Drittel daneben
+const haltestellenTafel = document.getElementById('haltestelle'), querformat = matchMedia('(orientation: landscape)');
+function zentriereHaltestelle(dauer) {
+  const { clientWidth: breite, clientHeight: hoehe } = document.getElementById('karte');
+  const kopf = document.getElementById('kopfleiste').getBoundingClientRect();   // Titelzeile (hoch) und Notch (quer) verdecken einen Teil des Drittels
+  const ziel = querformat.matches ? [(kopf.left - 10 + breite / 3) / 2, hoehe / 2] : [breite / 2, Math.max(hoehe / 6, (kopf.bottom + hoehe / 3) / 2)];
+  karte.easeTo({ center: gewaehlteHaltestelle, offset: [ziel[0] - breite / 2, ziel[1] - hoehe / 2], duration: dauer, easing: easeInOut });
+}
+function oeffneHaltestelle(f) {
+  const neu = haltestellenTafel.hidden;
+  gewaehlteHaltestelle = f.geometry.coordinates;
+  document.getElementById('haltestelle-name').textContent = f.properties.lbez;
+  haltestellenTafel.hidden = false;
+  document.body.classList.add('haltestelle-offen');
+  if (neu) {
+    if (!wenigerBewegung.matches) haltestellenTafel.animate([{ transform: querformat.matches ? 'translateX(105%)' : 'translateY(105%)' }, {}], { duration: 450, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+    haltestellenTafel.focus({ preventScroll: true });
+  }
+  zentriereHaltestelle(600);
+}
+function schliesseHaltestelle() {
+  haltestellenTafel.hidden = true;
+  gewaehlteHaltestelle = null;
+  document.body.classList.remove('haltestelle-offen');
+}
+document.getElementById('haltestelle-zu').addEventListener('click', schliesseHaltestelle);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !haltestellenTafel.hidden && !document.querySelector('dialog[open]')) schliesseHaltestelle(); });
+
 // naechste Haltestelle, hoechstens 16 Pixel neben dem Tipp
 function haltestelleBei({ x, y }) {
   if (!haltestellenModus || !stilBereit) return null;
@@ -2215,14 +2242,11 @@ if (karte) {
   });
   karte.on('load', () => setTimeout(ladeHaltestellen, 2000));   // schon vorab, damit der erste Wechsel fluessig ist
   karte.on('click', (e) => {
+    if (!haltestellenModus) return;
     const f = haltestelleBei(e.point);
-    if (!f) return;   // ein offenes Popup schliesst die Karte selbst
-    haltestellenPopup?.remove();
-    const name = document.createElement('strong');
-    name.textContent = f.properties.lbez;
-    haltestellenPopup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 12, maxWidth: 'calc(100vw - 20px)' })
-      .setLngLat(f.geometry.coordinates).setDOMContent(name).addTo(karte);
+    if (f) oeffneHaltestelle(f); else schliesseHaltestelle();
   });
+  karte.on('resize', () => { if (gewaehlteHaltestelle) zentriereHaltestelle(300); });   // auch beim Drehen des Geraets
   karte.on('mousemove', (e) => { if (haltestellenModus) karte.getCanvas().style.cursor = haltestelleBei(e.point) ? 'pointer' : ''; });
 }
 

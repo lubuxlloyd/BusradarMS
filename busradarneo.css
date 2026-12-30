@@ -469,3 +469,23 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 #termin-hinzu { display: grid; place-items: center; height: 46px; border-radius: 6px; background: #1a7f37; color: #fff; font-weight: 600; text-decoration: none; }
 #termin a:focus-visible, #termin button:focus-visible, #termin input:focus-visible { outline: 3px solid #4a90d9; }
 #tab-inhalt-fahrzeuge button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }   /* langer Druck öffnet die Termin-Maske */
+
+#haltestelle {   /* großes Popup einer Haltestelle, die Karte bleibt daneben bedienbar */
+  position: fixed; z-index: 3; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border-radius: 10px;
+  top: calc(100% / 3); left: calc(env(safe-area-inset-left) + 10px); right: calc(env(safe-area-inset-right) + 10px); bottom: calc(env(safe-area-inset-bottom) + 10px);
+  background: var(--flaeche); color: var(--text); font: 15px/1.4 system-ui, sans-serif; box-shadow: 0 2px 16px rgba(0, 0, 0, .3);
+}
+#haltestelle[hidden] { display: none; }
+#haltestelle:focus { outline: none; }
+.haltestelle-offen #standort { visibility: hidden; }   /* liegt unter dem Popup, sonst schaut der Schatten hervor */
+@media (orientation: portrait) { .haltestelle-offen #kartenmodus { visibility: hidden; } }
+#haltestelle header { flex: none; display: flex; align-items: center; padding-right: 14px; border-bottom: 1px solid var(--linie); }
+#haltestelle h2 { min-width: 0; margin: 0; padding: 8px 0; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+#haltestelle-zu { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; }
+#haltestelle-zu:focus-visible { outline: 3px solid #4a90d9; outline-offset: -3px; }
+#haltestelle-inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+@media (orientation: landscape) {
+  #haltestelle { left: calc(100% / 3); top: calc(env(safe-area-inset-top) + 10px); }
+  .haltestelle-offen #kopfleiste { right: calc(200% / 3 + 10px); }   /* Titelzeile weicht in das linke Drittel aus */
+  .haltestelle-offen :is(#uhr, #datum) { white-space: pre-wrap; }
+}
