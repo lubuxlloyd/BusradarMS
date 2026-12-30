@@ -1726,6 +1726,7 @@ function waehleAnsicht(neu) {
   for (const t of ansichtTasten) {
     t.setAttribute('aria-checked', t.dataset.ansicht === neu);
     t.tabIndex = t.dataset.ansicht === neu ? 0 : -1;
+    if (t.dataset.ansicht === neu) document.getElementById('ansicht-titel').textContent = t.getAttribute('aria-label');
   }
   cancelAnimationFrame(umschaltBild);
   liveMarker.forEach((l) => { l.abOrt = l.hier; });   // auch mitten in einer Bewegung ohne Sprung
