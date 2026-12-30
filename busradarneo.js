@@ -713,7 +713,6 @@ function ladeInstagram() {
 function zeigeInstagram(beitrag, name) {
   instaBeitrag = beitrag;
   document.getElementById('insta-titel').textContent = name === 'diesem Bus' ? 'Foto' : name;
-  document.getElementById('insta-link').href = beitrag;
   instaRahmen.replaceChildren();
   let erlaubt = instaErlaubt;
   try { erlaubt ||= localStorage.getItem('busradar_instagram') === 'ja'; } catch { /* dann jedes Mal fragen */ }
