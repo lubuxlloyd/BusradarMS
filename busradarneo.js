@@ -11,6 +11,7 @@ const CONFIG = {
   fahrplanUrl: 'https://api.busradar.conterra.de/prod/stadtwerke_feed.zip',
   liveUrl: 'https://rest.busradar.conterra.de/prod/fahrzeuge',
   liveSocket: 'wss://websocket.busradar.conterra.de',   // Ersatz, falls liveUrl nicht erreichbar ist
+  haltestellenAb: 12,      // die Haltestellenansicht beginnt mindestens mit dieser Zoomstufe
   haltestellenZoom: 16.5,  // mindestens so nah zeigt die Karte eine angetippte Haltestelle, damit Straßennamen lesbar sind
   haltestellenUrl: 'https://rest.busradar.conterra.de/prod/haltestellen',
   abfahrtenVorschau: 7200, // Sekunden: so weit im Voraus zeigt das Popup einer Haltestelle Abfahrten; bei mehr als 7200 liefert der Server nur wenige Minuten
@@ -2205,9 +2206,9 @@ function bewegeBusse(an, warten, um) {   // einer nach dem anderen, von innen na
     busBewegungen = [];
   }, warten + WECHSEL.verteilt + WECHSEL.einzeln);
 }
-function ordneRinge() {   // um die Mitte des gezeigten Ausschnitts
+function ordneRinge() {   // um die Mitte des Ausschnitts, mit dem die Haltestellenansicht beginnt
   const { clientWidth, clientHeight } = document.getElementById('karte'), { lng, lat } = karte.getCenter();
-  const rand = Math.hypot(clientWidth, clientHeight) / 2 * 48000 / 2 ** karte.getZoom();   // Meter von der Mitte bis in die Ecke
+  const rand = Math.hypot(clientWidth, clientHeight) / 2 * 48000 / 2 ** Math.max(karte.getZoom(), CONFIG.haltestellenAb);   // Meter von der Mitte bis in die Ecke
   for (const f of haltestellen.features) f.properties.ring = Math.min(RINGE - 1, Math.floor(meterZwischen(f.geometry.coordinates, [lng, lat]) / rand * RINGE));
   if (stilBereit) karte.getSource('haltestellen').setData(haltestellen);
 }
@@ -2259,7 +2260,8 @@ async function waehleKartenmodus(an) {
     bewegeBusse(true, WECHSEL.dann, ziel || hier);
     return;
   }
-  karte.stop();   // der Ausschnitt bleibt
+  karte.stop();   // der Ausschnitt bleibt, nur aus grosser Entfernung zoomt die Karte heran
+  if (karte.getZoom() < CONFIG.haltestellenAb) karte.easeTo({ zoom: CONFIG.haltestellenAb, duration: WECHSEL.karte, easing: easeInOut });
   bewegeBusse(false, WECHSEL.erst, hier);
   const beginn = performance.now();
   if (!haltestellen) kartenmodusTaste.classList.add('sucht');
@@ -2478,18 +2480,4 @@ if (karte) {
     const neu = betriebstag(0).datum;   // nach Mitternacht den neuen Tag berechnen
     if (neu !== tag) { tag = neu; starteFahrplan(); }
   }, 1000);
-}
-
-// TEST, voruebergehend: Zoomstufe der Karte unter der Titelzeile (gehoert zu #zoomtest in der CSS-Datei)
-if (karte) {
-  const feld = document.createElement('div'), kopf = document.getElementById('kopfleiste');
-  feld.id = 'zoomtest';
-  document.body.append(feld);
-  const zeige = () => { feld.textContent = 'Zoom ' + karte.getZoom().toFixed(2).replace('.', ','); };
-  const lege = () => { const r = kopf.getBoundingClientRect(); feld.style.top = r.bottom + 8 + 'px'; feld.style.left = r.left + 'px'; };
-  karte.on('zoom', zeige);
-  new ResizeObserver(lege).observe(kopf);
-  addEventListener('resize', lege);
-  zeige();
-  lege();
 }
