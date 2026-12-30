@@ -2017,6 +2017,14 @@ function hellereKarte() {
     for (const [name, wert] of Object.entries(farben)) karte.setPaintProperty(id, name, wert);
   }
 }
+// Bushaltestellen der Karte ausblenden, Bahnhoefe und andere Orte bleiben
+function ohneHaltestellen() {
+  for (const ebene of karte.getStyle().layers) {
+    if (ebene['source-layer'] !== 'poi') continue;
+    const keinBus = ['!=', ['get', 'class'], 'bus'];
+    karte.setFilter(ebene.id, ebene.filter ? ['all', ebene.filter, keinBus] : keinBus);
+  }
+}
 function wechsleKartenstil() {
   if (!karte) return;
   stilBereit = false;   // bis der neue Stil geladen ist
@@ -2024,6 +2032,7 @@ function wechsleKartenstil() {
 }
 if (karte) karte.on('style.load', () => {
   if (dunkel.matches) hellereKarte();
+  ohneHaltestellen();
   karte.addSource('auswahl', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   karte.addLayer({
     id: 'auswahl', type: 'line', source: 'auswahl',
