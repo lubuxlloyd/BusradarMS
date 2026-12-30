@@ -2056,6 +2056,8 @@ const RINGE = 20, WECHSEL = { karte: 1400, erst: 0, dann: 450, verteilt: 650, ei
 const GROESSE = [[10, .3], [13, .65], [15, 1], [18, 1.3]];   // Zoomstufe, Groesse des Symbols
 const stufen = Array(RINGE).fill(0), gezeichneteStufen = [];   // 0 = weg, 1 = ganz da, kurz darueber beim Aufpoppen
 const symbolEbenen = stufen.map((_, k) => `haltestellen-${k}`);
+let gruppe = [];   // alle Steige der ausgewaehlten Haltestelle, der angetippte eingeschlossen
+const gruppenDaten = () => ({ type: 'FeatureCollection', features: gruppe });
 const haltestellenDaten = () => haltestellen || { type: 'FeatureCollection', features: [] };
 
 function haltestellenSymbol(masstab) {   // gelber Kreis mit gruenem Rand und H, 20 Pixel gross
@@ -2092,6 +2094,15 @@ function legeHaltestellenAn() {   // nach jedem Laden des Kartenstils
       paint: { 'icon-opacity': 0, 'icon-opacity-transition': sofort }
     });
   });
+  karte.addSource('steige', { type: 'geojson', data: gruppenDaten() });   // Steige der ausgewaehlten Haltestelle
+  karte.addLayer({
+    id: 'steige', type: 'symbol', source: 'steige',
+    layout: {
+      'icon-image': 'haltestelle', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], ...GROESSE.flat()]
+    },
+    paint: { 'icon-opacity': 1, 'icon-opacity-transition': { duration: 300 } }
+  });
 }
 function symbolGroesse(zoom) {
   if (zoom <= GROESSE[0][0]) return GROESSE[0][1];
@@ -2112,8 +2123,21 @@ function zeichneStufen(alle = false) {
     setze(symbolEbenen[k] + '-kreis', { 'circle-radius': 8 * g * s, 'circle-stroke-width': 2 * g * s, 'circle-opacity': bewegt ? sichtbar : 0, 'circle-stroke-opacity': bewegt ? sichtbar : 0 });
   });
 }
-// Solange eine Haltestelle ausgewaehlt ist, sind alle anderen ausgeblendet. Sie selbst steht als groesseres Symbol ueber der Karte
-let sichtbar = 1, sichtbarBild = 0, marke = null;
+// Solange eine Haltestelle ausgewaehlt ist, sind alle anderen ausgeblendet. Ihre Steige bleiben sichtbar, der angetippte steht als
+// groesseres Symbol ueber der Karte
+let sichtbar = 1, sichtbarBild = 0, marke = null, gruppenTimer = 0;
+function zeigeGruppe(steige) {
+  clearTimeout(gruppenTimer);
+  gruppe = steige;
+  if (!stilBereit) return;
+  karte.getSource('steige').setData(gruppenDaten());
+  karte.setPaintProperty('steige', 'icon-opacity', 1);
+}
+function entferneGruppe(ausblenden) {   // sofort oder, beim Wechsel zu den Bussen, weich
+  clearTimeout(gruppenTimer);
+  if (ausblenden && stilBereit) karte.setPaintProperty('steige', 'icon-opacity', 0);
+  gruppenTimer = setTimeout(() => zeigeGruppe([]), ausblenden ? 350 : 0);
+}
 function blendeHaltestellen(ziel) {
   cancelAnimationFrame(sichtbarBild);
   const start = sichtbar, ab = performance.now();
@@ -2122,6 +2146,7 @@ function blendeHaltestellen(ziel) {
     sichtbar = start + (ziel - start) * u;
     zeichneStufen(true);
     if (u < 1) sichtbarBild = requestAnimationFrame(bild);
+    else if (ziel === 1) entferneGruppe(false);
   };
   bild();
 }
@@ -2247,11 +2272,21 @@ async function waehleKartenmodus(an) {
 }
 // Popup einer Haltestelle: im Hochformat in den unteren, im Querformat in den rechten zwei Dritteln. Die Haltestelle steht im Drittel daneben
 const haltestellenTafel = document.getElementById('haltestelle'), querformat = matchMedia('(orientation: landscape)');
-function zentriereHaltestelle(dauer) {
+function zentriereHaltestelle(dauer) {   // alle Steige zusammen; liegen sie weit auseinander, zoomt die Karte weniger nah heran
   const { clientWidth: breite, clientHeight: hoehe } = document.getElementById('karte');
-  const kopf = document.getElementById('kopfleiste').getBoundingClientRect();   // Titelzeile (hoch) und Notch (quer) verdecken einen Teil des Drittels
-  const ziel = querformat.matches ? [(kopf.left - 10 + breite / 3) / 2, hoehe / 2] : [breite / 2, Math.max(hoehe / 6, (kopf.bottom + hoehe / 3) / 2)];
-  karte.easeTo({ center: gewaehlteHaltestelle, zoom: Math.max(karte.getZoom(), CONFIG.haltestellenZoom), offset: [ziel[0] - breite / 2, ziel[1] - hoehe / 2], duration: dauer, easing: easeInOut });
+  const kopf = document.getElementById('kopfleiste').getBoundingClientRect(), quer = querformat.matches;   // Titelzeile (hoch) und Notch (quer) verdecken einen Teil des Drittels
+  const ziel = quer ? [(kopf.left - 10 + breite / 3) / 2, hoehe / 2] : [breite / 2, Math.max(hoehe / 6, (kopf.bottom + hoehe / 3) / 2)];
+  const rand = 28;   // halbes grosses Symbol und etwas Luft
+  const platz = quer ? [2 * (breite / 3 - ziel[0] - rand), 2 * (ziel[1] - kopf.bottom - rand)] : [breite - 2 * (kopf.left + rand), 2 * (hoehe / 3 - ziel[1] - rand)];
+  // Weltkoordinaten der Mercator-Karte von 0 bis 1, die Welt ist bei Zoomstufe z 512 * 2^z Pixel breit
+  const xs = gruppe.map((f) => f.geometry.coordinates[0] / 360), ys = gruppe.map((f) => Math.log(Math.tan(Math.PI / 4 + f.geometry.coordinates[1] * Math.PI / 360)) / (2 * Math.PI));
+  const [west, ost, sued, nord] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const passt = Math.min(...[[platz[0], ost - west], [platz[1], nord - sued]].map(([pixel, welt]) => (welt > 0 ? Math.log2(Math.max(40, pixel) / 512 / welt) : Infinity)));
+  const mitte = [(west + ost) / 2 * 360, (Math.atan(Math.exp((sued + nord) * Math.PI)) - Math.PI / 4) * 360 / Math.PI];
+  karte.easeTo({
+    center: mitte, zoom: Math.min(passt, Math.max(karte.getZoom(), CONFIG.haltestellenZoom)),
+    offset: [ziel[0] - breite / 2, ziel[1] - hoehe / 2], duration: dauer, easing: easeInOut
+  });
 }
 let tafelBewegung = null;
 function bewegeTafel(auf, danach) {
@@ -2353,16 +2388,22 @@ function beendeAbfahrten() {
   abfahrtenAbruf++;   // laufenden Abruf nicht mehr anzeigen
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && gewaehlteHaltestelle) holeAbfahrten(); });
-let ansichtDavor = null, zurueckBis = 0;   // Ausschnitt, aus dem die Haltestelle angetippt wurde
-function oeffneHaltestelle(f) {
-  if (performance.now() >= zurueckBis) ansichtDavor = { center: karte.getCenter(), zoom: karte.getZoom() };   // sonst laeuft noch die Fahrt dorthin zurueck
+const stationVon = (f) => String(f.properties.nr).slice(0, -2);   // die letzten beiden Ziffern der Nummer zaehlen die Steige
+function waehleSteig(f) {   // auch bei offenem Popup: anderer Steig derselben Haltestelle, die Karte bleibt stehen
+  if (marke) entferneMarke(false);
   gewaehlteHaltestelle = f.geometry.coordinates;
   document.getElementById('haltestelle-name').textContent = f.properties.lbez;
   starteAbfahrten(f.properties.nr);
+  setzeMarke(gewaehlteHaltestelle);
+}
+let ansichtDavor = null, zurueckBis = 0;   // Ausschnitt, aus dem die Haltestelle angetippt wurde
+function oeffneHaltestelle(f) {
+  if (performance.now() >= zurueckBis) ansichtDavor = { center: karte.getCenter(), zoom: karte.getZoom() };   // sonst laeuft noch die Fahrt dorthin zurueck
+  zeigeGruppe(haltestellen.features.filter((g) => stationVon(g) === stationVon(f)));
+  waehleSteig(f);
   haltestellenTafel.hidden = false;
   bewegeTafel(true, () => document.body.classList.add('haltestelle-offen'));
   haltestellenTafel.focus({ preventScroll: true });
-  setzeMarke(gewaehlteHaltestelle);
   blendeHaltestellen(0);
   zentriereHaltestelle(1000);
 }
@@ -2378,6 +2419,7 @@ function schliesseHaltestelle(moduswechsel = false) {
     stufen.fill(0);
     sichtbar = 1;
     zeichneStufen(true);
+    entferneGruppe(true);
   } else {
     blendeHaltestellen(1);
     zurueckBis = performance.now() + 1000;
@@ -2407,9 +2449,11 @@ if (karte) {
   karte.on('load', () => setTimeout(ladeHaltestellen, 2000));   // schon vorab, damit der erste Wechsel fluessig ist
   karte.on('click', (e) => {
     if (!haltestellenModus) return;
-    if (gewaehlteHaltestelle) {   // Tipp auf ihr Symbol zaehlt nicht, daneben schliesst
-      const p = karte.project(gewaehlteHaltestelle);
-      if (Math.hypot(p.x - e.point.x, p.y - e.point.y) > 28) schliesseHaltestelle();
+    if (gewaehlteHaltestelle) {   // Tipp auf einen anderen Steig wechselt, auf das grosse Symbol zaehlt nicht, daneben schliesst
+      const abstand = (ort) => { const p = karte.project(ort); return Math.hypot(p.x - e.point.x, p.y - e.point.y); };
+      const [naechster] = gruppe.map((f) => [f, abstand(f.geometry.coordinates)]).sort((a, b) => a[1] - b[1]);
+      if (naechster[1] <= 20 && abstand(gewaehlteHaltestelle) > naechster[1]) waehleSteig(naechster[0]);
+      else if (abstand(gewaehlteHaltestelle) > 28) schliesseHaltestelle();
       return;
     }
     const f = haltestelleBei(e.point);
