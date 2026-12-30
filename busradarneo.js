@@ -2105,9 +2105,38 @@ function zeichneStufen(alle = false) {
     if (!alle && gezeichneteStufen[k] === s) return;
     gezeichneteStufen[k] = s;
     const bewegt = s > 0 && s !== 1;
-    setze(symbolEbenen[k], { 'icon-opacity': s >= 1 ? 1 : 0 });
-    setze(symbolEbenen[k] + '-kreis', { 'circle-radius': 8 * g * s, 'circle-stroke-width': 2 * g * s, 'circle-opacity': bewegt ? 1 : 0, 'circle-stroke-opacity': bewegt ? 1 : 0 });
+    setze(symbolEbenen[k], { 'icon-opacity': s >= 1 ? sichtbar : 0 });
+    setze(symbolEbenen[k] + '-kreis', { 'circle-radius': 8 * g * s, 'circle-stroke-width': 2 * g * s, 'circle-opacity': bewegt ? sichtbar : 0, 'circle-stroke-opacity': bewegt ? sichtbar : 0 });
   });
+}
+// Solange eine Haltestelle ausgewaehlt ist, sind alle anderen ausgeblendet. Sie selbst steht als groesseres Symbol ueber der Karte
+let sichtbar = 1, sichtbarBild = 0, marke = null;
+function blendeHaltestellen(ziel) {
+  cancelAnimationFrame(sichtbarBild);
+  const start = sichtbar, ab = performance.now();
+  const bild = () => {
+    const u = wenigerBewegung.matches ? 1 : Math.min(1, (performance.now() - ab) / 300);
+    sichtbar = start + (ziel - start) * u;
+    zeichneStufen(true);
+    if (u < 1) sichtbarBild = requestAnimationFrame(bild);
+  };
+  bild();
+}
+const kleineMarke = () => `scale(${20 * symbolGroesse(karte.getZoom()) / 48})`;   // so gross wie die uebrigen Symbole
+function setzeMarke(ort) {
+  const el = document.createElement('div');
+  el.className = 'haltestellen-marke';
+  el.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#ffd500" stroke="#00703c" stroke-width="2"/><path d="M6 5h2.4v3.8h3.2V5H14v10h-2.4v-3.8H8.4V15H6z" fill="#00703c"/></svg>';
+  marke = new maplibregl.Marker({ element: el }).setLngLat(ort).addTo(karte);
+  if (!wenigerBewegung.matches) el.firstChild.animate([{ transform: kleineMarke() }, { transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.3, 1.6, .6, 1)' });
+}
+function entferneMarke(ganz) {   // schrumpft auf die uebliche Groesse oder, beim Wechsel zu den Bussen, ganz weg
+  const alte = marke, svg = alte.getElement().firstChild;
+  marke = null;
+  if (wenigerBewegung.matches) { alte.remove(); return; }
+  const von = getComputedStyle(svg).transform;
+  svg.getAnimations().forEach((a) => a.cancel());
+  svg.animate([{ transform: von }, { transform: ganz ? 'scale(0)' : kleineMarke() }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).onfinish = () => alte.remove();
 }
 let stufenBild = 0, busTimer = 0, busBewegungen = [];
 const aufpoppen = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;   // schiesst kurz ueber das Ziel hinaus
@@ -2177,7 +2206,7 @@ async function waehleKartenmodus(an) {
   document.body.classList.toggle('haltestellen', an);   // blendet die Bedienelemente der Busse aus
   kartenmodusTaste.setAttribute('aria-label', an ? 'Busse anzeigen' : 'Haltestellen anzeigen');
   kartenmodusTaste.title = an ? 'Busse' : 'Haltestellen';
-  schliesseHaltestelle();
+  schliesseHaltestelle(true);
   folge = null;
   for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) if (m.getPopup().isOpen()) m.togglePopup();
   karte.getCanvas().style.cursor = '';
@@ -2219,28 +2248,34 @@ function bewegeTafel(auf, danach) {
   bewegung.onfinish = () => { tafelBewegung = null; danach(); bewegung.cancel(); };
 }
 function oeffneHaltestelle(f) {
-  const neu = !gewaehlteHaltestelle;
   gewaehlteHaltestelle = f.geometry.coordinates;
   document.getElementById('haltestelle-name').textContent = f.properties.lbez;
-  if (neu) {
-    haltestellenTafel.hidden = false;
-    bewegeTafel(true, () => document.body.classList.add('haltestelle-offen'));
-    haltestellenTafel.focus({ preventScroll: true });
-  }
+  haltestellenTafel.hidden = false;
+  bewegeTafel(true, () => document.body.classList.add('haltestelle-offen'));
+  haltestellenTafel.focus({ preventScroll: true });
+  setzeMarke(gewaehlteHaltestelle);
+  blendeHaltestellen(0);
   zentriereHaltestelle(1000);
 }
-function schliesseHaltestelle() {
+function schliesseHaltestelle(moduswechsel = false) {
   if (!gewaehlteHaltestelle) return;
   gewaehlteHaltestelle = null;
   document.body.classList.remove('haltestelle-offen');
   bewegeTafel(false, () => { haltestellenTafel.hidden = true; });
+  entferneMarke(moduswechsel);
+  if (moduswechsel) {   // die ausgeblendeten Haltestellen tauchen nicht noch einmal auf
+    cancelAnimationFrame(sichtbarBild);
+    stufen.fill(0);
+    sichtbar = 1;
+    zeichneStufen(true);
+  } else blendeHaltestellen(1);
 }
-document.getElementById('haltestelle-zu').addEventListener('click', schliesseHaltestelle);
+document.getElementById('haltestelle-zu').addEventListener('click', () => schliesseHaltestelle());
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && gewaehlteHaltestelle && !document.querySelector('dialog[open]')) schliesseHaltestelle(); });
 
 // naechste Haltestelle, hoechstens 16 Pixel neben dem Tipp
 function haltestelleBei({ x, y }) {
-  if (!haltestellenModus || !stilBereit) return null;
+  if (!haltestellenModus || !stilBereit || gewaehlteHaltestelle) return null;   // neben einer ausgewaehlten sind keine anderen zu sehen
   let beste = null, abstand = Infinity;
   for (const f of karte.queryRenderedFeatures([[x - 16, y - 16], [x + 16, y + 16]], { layers: symbolEbenen })) {
     const p = karte.project(f.geometry.coordinates), d = Math.hypot(p.x - x, p.y - y);
@@ -2258,8 +2293,13 @@ if (karte) {
   karte.on('load', () => setTimeout(ladeHaltestellen, 2000));   // schon vorab, damit der erste Wechsel fluessig ist
   karte.on('click', (e) => {
     if (!haltestellenModus) return;
+    if (gewaehlteHaltestelle) {   // Tipp auf ihr Symbol zaehlt nicht, daneben schliesst
+      const p = karte.project(gewaehlteHaltestelle);
+      if (Math.hypot(p.x - e.point.x, p.y - e.point.y) > 28) schliesseHaltestelle();
+      return;
+    }
     const f = haltestelleBei(e.point);
-    if (f) oeffneHaltestelle(f); else schliesseHaltestelle();
+    if (f) oeffneHaltestelle(f);
   });
   karte.on('resize', () => { if (gewaehlteHaltestelle) zentriereHaltestelle(300); });   // auch beim Drehen des Geraets
   karte.on('mousemove', (e) => { if (haltestellenModus) karte.getCanvas().style.cursor = haltestelleBei(e.point) ? 'pointer' : ''; });
