@@ -504,3 +504,4 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 #haltestelle-inhalt .mit-kamera { margin: -10px -8px; }
 #haltestelle-inhalt .min { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 @media (max-width: 350px) { #haltestelle-inhalt li { font-size: 14px; } }
+#haltestelle-inhalt .uhrzeit { color: var(--text-leise); font-variant-numeric: tabular-nums; white-space: nowrap; }   /* laut Fahrplan */
