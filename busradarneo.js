@@ -11,6 +11,7 @@ const CONFIG = {
   fahrplanUrl: 'https://api.busradar.conterra.de/prod/stadtwerke_feed.zip',
   liveUrl: 'https://rest.busradar.conterra.de/prod/fahrzeuge',
   liveSocket: 'wss://websocket.busradar.conterra.de',   // Ersatz, falls liveUrl nicht erreichbar ist
+  haltestellenUrl: 'https://rest.busradar.conterra.de/prod/haltestellen',
   liveTakt: 30,            // Sekunden zwischen zwei Abfragen
   liveMaxVerspaetung: 300, // Sekunden: mehr Verspätung rechnet die Ansicht Live nicht ein
   liveGleiten: 10,         // Sekunden, in denen der rote Punkt zur neuen Position wandert
@@ -2033,9 +2034,96 @@ if (karte) karte.on('style.load', () => {
     id: 'auswahl', type: 'line', source: 'auswahl',
     paint: { 'line-color': dunkel.matches ? '#ff5a52' : '#d91e18', 'line-width': 3, 'line-dasharray': [2, 1.5] }
   });
+  legeHaltestellenAn();
   stilBereit = true;
   zeichneAuswahl();
 });
+
+// ---------------------------------------------------------------------------
+// Haltestellen: eigener Modus der Karte, ohne Busse und deren Bedienelemente
+// ---------------------------------------------------------------------------
+const kartenmodusTaste = document.getElementById('kartenmodus');
+let haltestellenModus = false, haltestellen = null, haltestellenAbruf = null, haltestellenPopup = null;
+const haltestellenDaten = () => haltestellen || { type: 'FeatureCollection', features: [] };
+
+function haltestellenSymbol(masstab) {   // gelber Kreis mit gruenem Rand und H, 20 Pixel gross
+  const n = 20 * masstab, flaeche = document.createElement('canvas');
+  flaeche.width = flaeche.height = n;
+  const c = flaeche.getContext('2d');
+  c.scale(masstab, masstab);
+  c.fillStyle = '#00703c'; c.beginPath(); c.arc(10, 10, 10, 0, 2 * Math.PI); c.fill();
+  c.fillStyle = '#ffd500'; c.beginPath(); c.arc(10, 10, 8, 0, 2 * Math.PI); c.fill();
+  c.fillStyle = '#00703c'; c.fillRect(6, 5, 2.4, 10); c.fillRect(11.6, 5, 2.4, 10); c.fillRect(7, 8.8, 6, 2.4);
+  return c.getImageData(0, 0, n, n);
+}
+function legeHaltestellenAn() {   // nach jedem Laden des Kartenstils
+  karte.addImage('haltestelle', haltestellenSymbol(4), { pixelRatio: 4 });
+  karte.addSource('haltestellen', { type: 'geojson', data: haltestellenDaten() });
+  karte.addLayer({
+    id: 'haltestellen', type: 'symbol', source: 'haltestellen',
+    layout: {
+      visibility: haltestellenModus ? 'visible' : 'none',
+      'icon-image': 'haltestelle', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 10, .3, 13, .65, 15, 1, 18, 1.3]
+    }
+  });
+}
+function ladeHaltestellen() {
+  haltestellenAbruf ??= (async () => {
+    kartenmodusTaste.classList.add('sucht');
+    try {
+      const antwort = await fetch(CONFIG.haltestellenUrl, { signal: AbortSignal.timeout(15000) });
+      if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+      const daten = await antwort.json();
+      if (!Array.isArray(daten.features) || !daten.features.length) throw new Error('Unerwartetes Format');
+      haltestellen = { type: 'FeatureCollection', features: daten.features.filter((f) => f.geometry?.type === 'Point' && f.properties?.lbez) };
+      if (stilBereit) karte.getSource('haltestellen').setData(haltestellen);
+    } catch (e) {
+      console.warn('Haltestellen nicht abrufbar:', e);
+      if (haltestellenModus) { waehleKartenmodus(false); zeigeKurz('Haltestellen konnten nicht geladen werden'); }
+    } finally {
+      kartenmodusTaste.classList.remove('sucht');
+      haltestellenAbruf = null;
+    }
+  })();
+}
+function waehleKartenmodus(an) {
+  haltestellenModus = an;
+  document.body.classList.toggle('haltestellen', an);   // blendet Busse und ihre Bedienelemente aus
+  kartenmodusTaste.setAttribute('aria-label', an ? 'Busse anzeigen' : 'Haltestellen anzeigen');
+  kartenmodusTaste.title = an ? 'Busse' : 'Haltestellen';
+  haltestellenPopup?.remove();
+  haltestellenPopup = null;
+  if (an) {
+    folge = null;
+    for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) if (m.getPopup().isOpen()) m.togglePopup();
+    if (!haltestellen) ladeHaltestellen();
+  }
+  if (stilBereit) karte.setLayoutProperty('haltestellen', 'visibility', an ? 'visible' : 'none');
+}
+// naechste Haltestelle, hoechstens 16 Pixel neben dem Tipp
+function haltestelleBei({ x, y }) {
+  if (!haltestellenModus || !stilBereit) return null;
+  let beste = null, abstand = Infinity;
+  for (const f of karte.queryRenderedFeatures([[x - 16, y - 16], [x + 16, y + 16]], { layers: ['haltestellen'] })) {
+    const p = karte.project(f.geometry.coordinates), d = Math.hypot(p.x - x, p.y - y);
+    if (d < abstand) { beste = f; abstand = d; }
+  }
+  return beste;
+}
+if (karte) {
+  kartenmodusTaste.addEventListener('click', () => waehleKartenmodus(!haltestellenModus));
+  karte.on('click', (e) => {
+    const f = haltestelleBei(e.point);
+    if (!f) return;   // ein offenes Popup schliesst die Karte selbst
+    haltestellenPopup?.remove();
+    const name = document.createElement('strong');
+    name.textContent = f.properties.lbez;
+    haltestellenPopup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 12, maxWidth: 'calc(100vw - 20px)' })
+      .setLngLat(f.geometry.coordinates).setDOMContent(name).addTo(karte);
+  });
+  karte.on('mousemove', (e) => { if (haltestellenModus) karte.getCanvas().style.cursor = haltestelleBei(e.point) ? 'pointer' : ''; });
+}
 
 if (karte) {
   starteFahrplan();
