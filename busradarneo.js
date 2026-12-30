@@ -2277,7 +2277,7 @@ function zeichneAbfahrten() {
     if (!bus || jetzt - bus.zeit > CONFIG.liveMaxAlter || rest < -30) continue;
     zeilen.push({
       linie: a.linie, ziel: a.ziel, min: Math.max(0, Math.floor(rest / 60)), antrieb: antriebe.get(bus.id) || '', gelenkbus: gelenkbusse.has(bus.id),
-      foto: insider ? wagenFotos.get(bus.id) || '' : '', wagen: insider ? wagennummern.get(bus.id) || '' : ''
+      foto: insider ? wagenFotos.get(bus.id) || '' : '', wagen: insider ? (wagennummern.has(bus.id) ? `Wagen ${wagennummern.get(bus.id)}` : `ID: ${bus.id}`) : ''
     });
   }
   const hinweis = zeilen.length ? '' : abfahrten ? 'Zurzeit keine Abfahrten mit Livedaten' : abfahrtenFehler ? 'Abfahrten konnten nicht geladen werden' : 'Abfahrten werden geladen …';
@@ -2297,7 +2297,12 @@ function zeichneAbfahrten() {
     const [linie, ziel, fahrzeug, min] = li.children, symbol = busSymbol(z.antrieb, z.gelenkbus);
     linie.textContent = z.linie;
     ziel.textContent = z.ziel.replace(/\//g, '/\u200b');   // darf nach dem Schraegstrich umbrechen
-    if (z.foto) fahrzeug.append(busMitFoto(z.foto, z.wagen ? `Wagen ${z.wagen}` : 'diesem Bus', symbol)); else fahrzeug.innerHTML = symbol;
+    if (z.wagen) {
+      const wagen = document.createElement('small');
+      wagen.textContent = z.wagen;
+      ziel.append(wagen);
+    }
+    if (z.foto) fahrzeug.append(busMitFoto(z.foto, z.wagen, symbol)); else fahrzeug.innerHTML = symbol;
     min.textContent = z.min ? `${z.min} min` : 'jetzt';
     return li;
   }));

@@ -495,10 +495,11 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 /* Abfahrten einer Haltestelle: Linie, Ziel, Fahrzeug, Minuten */
 #haltestelle-inhalt p { margin: 0; padding: 16px 14px; color: var(--text-leise); }
 #haltestelle-inhalt ul { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 10px; margin: 0; padding: 0 14px; list-style: none; }
-#haltestelle-inhalt li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: 46px; border-bottom: .5px solid var(--linie); font-size: 16px; }
-#haltestelle-inhalt li:last-child { border-bottom: 0; }
-#haltestelle-inhalt .ziel { padding: 6px 0; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
-#haltestelle-inhalt .fahrzeug { justify-self: end; }
+#haltestelle-inhalt li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; min-height: 58px; font-size: 16px; }
+#haltestelle-inhalt li + li { border-top: .5px solid var(--rahmen); }   /* Haarlinie */
+#haltestelle-inhalt .ziel { padding: 10px 0; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
+#haltestelle-inhalt .ziel small { display: block; margin-top: 2px; font-size: 13px; color: var(--text-leise); hyphens: none; }
+#haltestelle-inhalt .fahrzeug { justify-self: end; margin-right: 10px; }
 #haltestelle-inhalt .bus-symbol { display: block; margin: 0; }
 #haltestelle-inhalt .mit-kamera { margin: -10px -8px; }
 #haltestelle-inhalt .min { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
