@@ -1532,7 +1532,6 @@ function zeichneFavoriten() {
       stelleEin(betreiberWahl, f.betreiber);
       antriebWahl = f.antrieb || 'Alle';
       wendeFilterAn();
-      filterPopup.close();   // richtet die Karte auf die Auswahl aus
     });
     knopf.addEventListener('keydown', (e) => { if (e.key === 'Delete') loescheFavorit(f); });
     griff.className = 'griff';
