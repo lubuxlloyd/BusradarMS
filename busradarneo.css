@@ -510,3 +510,4 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 #haltestelle-inhalt .min { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 @media (max-width: 350px) { #haltestelle-inhalt li { font-size: 14px; } }
 #haltestelle-inhalt .uhrzeit { color: var(--text-leise); font-variant-numeric: tabular-nums; white-space: nowrap; }   /* laut Fahrplan */
+#zoomtest { position: fixed; z-index: 2; padding: 4px 9px; border-radius: 6px; background: var(--flaeche); color: var(--text); font: 600 13px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); pointer-events: none; }   /* TEST, vorübergehend */

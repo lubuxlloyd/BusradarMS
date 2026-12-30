@@ -2435,3 +2435,17 @@ if (karte) {
     if (neu !== tag) { tag = neu; starteFahrplan(); }
   }, 1000);
 }
+
+// TEST, voruebergehend: Zoomstufe der Karte unter der Titelzeile (gehoert zu #zoomtest in der CSS-Datei)
+if (karte) {
+  const feld = document.createElement('div'), kopf = document.getElementById('kopfleiste');
+  feld.id = 'zoomtest';
+  document.body.append(feld);
+  const zeige = () => { feld.textContent = 'Zoom ' + karte.getZoom().toFixed(2).replace('.', ','); };
+  const lege = () => { const r = kopf.getBoundingClientRect(); feld.style.top = r.bottom + 8 + 'px'; feld.style.left = r.left + 'px'; };
+  karte.on('zoom', zeige);
+  new ResizeObserver(lege).observe(kopf);
+  addEventListener('resize', lege);
+  zeige();
+  lege();
+}
