@@ -1085,7 +1085,7 @@ function freierRand() {
     left: kopf.left + luft, right: innerWidth - kopf.right + luft
   };
 }
-function zeigeAuswahl() {
+function zeigeAuswahl(bewegung = { duration: 800 }) {   // liefert die Mitte der ausgewaehlten Busse
   let west = Infinity, sued = Infinity, ost = -Infinity, nord = -Infinity;
   for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) {
     if (m.getElement().classList.contains('weg')) continue;
@@ -1093,11 +1093,12 @@ function zeigeAuswahl() {
     west = Math.min(west, lng); ost = Math.max(ost, lng);
     sued = Math.min(sued, lat); nord = Math.max(nord, lat);
   }
-  if (west === Infinity || !karte) return;   // kein Bus ausgewaehlt: Ausschnitt bleibt
+  if (west === Infinity || !karte) return null;   // kein Bus ausgewaehlt: Ausschnitt bleibt
   karte.fitBounds([[west, sued], [ost, nord]], {
     padding: freierRand(),
-    maxZoom: 15, duration: 800
+    maxZoom: 15, ...bewegung
   });
+  return [(west + ost) / 2, (sued + nord) / 2];
 }
 
 
@@ -2158,13 +2159,13 @@ function bewegeHaltestellen(an, warten) {
   };
   bild();
 }
-function bewegeBusse(an, warten) {   // einer nach dem anderen, von der Mitte nach aussen
+function bewegeBusse(an, warten, um) {   // einer nach dem anderen, von innen nach aussen um den angegebenen Ort
   clearTimeout(busTimer);
   busBewegungen.forEach((b) => b.cancel());
   busBewegungen = [];
   if (an) document.body.classList.remove('ohne-busse');
   if (wenigerBewegung.matches) { document.body.classList.toggle('ohne-busse', !an); return; }
-  const mitte = karte.project(CONFIG.zentrum), abstand = (m) => { const p = karte.project(m.getLngLat()); return Math.hypot(p.x - mitte.x, p.y - mitte.y); };
+  const mitte = karte.project(um), abstand = (m) => { const p = karte.project(m.getLngLat()); return Math.hypot(p.x - mitte.x, p.y - mitte.y); };
   const liste = [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)].filter((m) => !m.getElement().classList.contains('weg'))
     .map((m) => [abstand(m), m.getElement()]).sort((x, y) => x[0] - y[0]);
   const weg = { width: '0px', height: '0px', fontSize: '0px', borderWidth: '0px', boxShadow: '0 0 0 rgba(0, 0, 0, 0)' };
@@ -2178,6 +2179,12 @@ function bewegeBusse(an, warten) {   // einer nach dem anderen, von der Mitte na
     busBewegungen = [];
   }, warten + WECHSEL.verteilt + WECHSEL.einzeln);
 }
+function ordneRinge() {   // um die Mitte des gezeigten Ausschnitts
+  const { clientWidth, clientHeight } = document.getElementById('karte'), { lng, lat } = karte.getCenter();
+  const rand = Math.hypot(clientWidth, clientHeight) / 2 * 48000 / 2 ** karte.getZoom();   // Meter von der Mitte bis in die Ecke
+  for (const f of haltestellen.features) f.properties.ring = Math.min(RINGE - 1, Math.floor(meterZwischen(f.geometry.coordinates, [lng, lat]) / rand * RINGE));
+  if (stilBereit) karte.getSource('haltestellen').setData(haltestellen);
+}
 function ladeHaltestellen() {   // liefert true, sobald die Haltestellen da sind
   if (haltestellen) return Promise.resolve(true);
   return haltestellenAbruf ??= (async () => {
@@ -2186,15 +2193,11 @@ function ladeHaltestellen() {   // liefert true, sobald die Haltestellen da sind
       if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
       const daten = await antwort.json();
       if (!Array.isArray(daten.features) || !daten.features.length) throw new Error('Unerwartetes Format');
-      const { clientWidth, clientHeight } = document.getElementById('karte');
-      const rand = Math.hypot(clientWidth, clientHeight) / 2 * 48000 / 2 ** CONFIG.zoom;   // Meter von der Mitte bis in die Ecke des Startausschnitts
       haltestellen = {
-        type: 'FeatureCollection', features: daten.features.filter((f) => f.geometry?.type === 'Point' && f.properties?.lbez).map((f) => ({
-          type: 'Feature', geometry: f.geometry,
-          properties: { ...f.properties, ring: Math.min(RINGE - 1, Math.floor(meterZwischen(f.geometry.coordinates, CONFIG.zentrum) / rand * RINGE)) }
-        }))
+        type: 'FeatureCollection', features: daten.features.filter((f) => f.geometry?.type === 'Point' && f.properties?.lbez)
+          .map((f) => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, ring: 0 } }))
       };
-      if (stilBereit) karte.getSource('haltestellen').setData(haltestellen);
+      ordneRinge();
       return true;
     } catch (e) {
       console.warn('Haltestellen nicht abrufbar:', e);
@@ -2211,18 +2214,21 @@ async function waehleKartenmodus(an) {
   folge = null;
   for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) if (m.getPopup().isOpen()) m.togglePopup();
   karte.getCanvas().style.cursor = '';
-  karte.easeTo({ center: CONFIG.zentrum, zoom: CONFIG.zoom, duration: WECHSEL.karte, easing: easeInOut });
-  if (!an) {
+  const hier = karte.getCenter();
+  if (!an) {   // Karte auf die ausgewaehlten Busse ausrichten
+    const ziel = zeigeAuswahl({ duration: WECHSEL.karte, easing: easeInOut });
     bewegeHaltestellen(false, WECHSEL.erst);
-    bewegeBusse(true, WECHSEL.dann);
+    bewegeBusse(true, WECHSEL.dann, ziel || hier);
     return;
   }
-  bewegeBusse(false, WECHSEL.erst);
+  karte.stop();   // der Ausschnitt bleibt
+  bewegeBusse(false, WECHSEL.erst, hier);
   const beginn = performance.now();
   if (!haltestellen) kartenmodusTaste.classList.add('sucht');
   const da = await ladeHaltestellen();
   kartenmodusTaste.classList.remove('sucht');
   if (!haltestellenModus) return;   // inzwischen zurueckgeschaltet
+  if (da) ordneRinge();
   if (da) bewegeHaltestellen(true, Math.max(0, WECHSEL.dann - (performance.now() - beginn)));
   else { waehleKartenmodus(false); zeigeKurz('Haltestellen konnten nicht geladen werden'); }
 }
@@ -2278,7 +2284,7 @@ function zeichneAbfahrten() {
     if (rest < -30) continue;
     if (!bus || jetzt - bus.zeit > CONFIG.liveMaxAlter) { zeilen.push({ linie: a.linie, ziel: a.ziel, uhrzeit: zeitFormat.format(a.plan * 1000) }); continue; }
     zeilen.push({
-      linie: a.linie, ziel: a.ziel, min: Math.max(0, Math.floor(rest / 60)), antrieb: antriebe.get(bus.id) || '', gelenkbus: gelenkbusse.has(bus.id),
+      linie: a.linie, ziel: a.ziel, min: Math.max(0, Math.floor(rest / 60)), bekannt: [wagennummern, antriebe, gelenkbusse, wagenDetails, wagenFotos].some((liste) => liste.has(bus.id)), antrieb: antriebe.get(bus.id) || '', gelenkbus: gelenkbusse.has(bus.id),
       foto: insider ? wagenFotos.get(bus.id) || '' : '', wagen: insider ? (wagennummern.has(bus.id) ? `Wagen ${wagennummern.get(bus.id)}` : `ID: ${bus.id}`) : ''
     });
   }
@@ -2311,7 +2317,8 @@ function zeichneAbfahrten() {
       wagen.textContent = z.wagen;
       ziel.append(wagen);
     }
-    if (z.foto) fahrzeug.append(busMitFoto(z.foto, z.wagen, symbol)); else fahrzeug.innerHTML = symbol;
+    if (z.foto) fahrzeug.append(busMitFoto(z.foto, z.wagen, symbol)); else if (z.bekannt) fahrzeug.innerHTML = symbol;
+    else fahrzeug.remove();   // nichts ueber das Fahrzeug bekannt
     min.textContent = z.min ? `${z.min} min` : 'jetzt';
     return li;
   }));
@@ -2333,7 +2340,9 @@ function beendeAbfahrten() {
   abfahrtenAbruf++;   // laufenden Abruf nicht mehr anzeigen
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && gewaehlteHaltestelle) holeAbfahrten(); });
+let ansichtDavor = null, zurueckBis = 0;   // Ausschnitt, aus dem die Haltestelle angetippt wurde
 function oeffneHaltestelle(f) {
+  if (performance.now() >= zurueckBis) ansichtDavor = { center: karte.getCenter(), zoom: karte.getZoom() };   // sonst laeuft noch die Fahrt dorthin zurueck
   gewaehlteHaltestelle = f.geometry.coordinates;
   document.getElementById('haltestelle-name').textContent = f.properties.lbez;
   starteAbfahrten(f.properties.nr);
@@ -2356,7 +2365,11 @@ function schliesseHaltestelle(moduswechsel = false) {
     stufen.fill(0);
     sichtbar = 1;
     zeichneStufen(true);
-  } else blendeHaltestellen(1);
+  } else {
+    blendeHaltestellen(1);
+    zurueckBis = performance.now() + 1000;
+    karte.easeTo({ ...ansichtDavor, duration: 1000, easing: easeInOut });
+  }
 }
 document.getElementById('haltestelle-zu').addEventListener('click', () => schliesseHaltestelle());
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && gewaehlteHaltestelle && !document.querySelector('dialog[open]')) schliesseHaltestelle(); });
