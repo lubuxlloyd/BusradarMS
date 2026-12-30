@@ -190,7 +190,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
   box-shadow: 0 1px 6px rgba(0, 0, 0, .25); touch-action: manipulation;
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
-#filter-anzahl { font: 600 14px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#filter-anzahl {   /* schräger Bruch: sichtbare Busse oben links, alle unten rechts */
+  position: relative; display: flex; height: 28px; font: 600 14px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#filter-anzahl span:first-child { align-self: flex-start; }
+#filter-anzahl span:last-child { align-self: flex-end; }
+#filter-anzahl i { flex: none; position: relative; width: 4px; }
+#filter-anzahl i::before {   /* Bruchstrich, 45 Grad */
+  content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 1.5px; margin: -.75px 0 0 -12px; border-radius: 1px; background: currentColor; transform: rotate(-45deg);
+}
 #filter-taste svg { flex: none; display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 #filter-taste.aktiv::after {   /* Punkt: es sind Busse ausgeblendet */
   content: ''; position: absolute; left: 28px; top: 7px; width: 11px; height: 11px; border-radius: 50%; background: #f59300; border: 2px solid var(--flaeche);
@@ -229,7 +237,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
   #filter-taste.aktiv::after { left: 24px; }
   #standort { width: 44px; }
 }
-@media (max-width: 350px) { #fussleiste { gap: 4px; } #filter-taste { padding: 0 6px; gap: 4px; } #filter-taste.aktiv::after { left: 21px; } #filter-anzahl { font-size: 12px; } #ansicht { gap: 0; } #ansicht button { padding: 0 4px; } #standort { width: 38px; } }
+@media (max-width: 350px) { #fussleiste { gap: 4px; } #filter-taste { padding: 0 6px; gap: 4px; } #filter-taste.aktiv::after { left: 17px; } #filter-anzahl { height: 26px; font-size: 12px; } #ansicht { gap: 0; } #ansicht button { padding: 0 4px; } #standort { width: 38px; } }
 
 #filter {   /* linksbündig über dem Filter-Button; Höhe nach den Linien, mindestens der halbe Bildschirm */
   --links: calc(env(safe-area-inset-left) + 10px);

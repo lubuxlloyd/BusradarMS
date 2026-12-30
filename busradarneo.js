@@ -877,8 +877,10 @@ function wendeFilterAn() {
   marker.forEach((m, fahrt) => pruefe(fahrt.linie, OHNE_LIVE, '', m));
   liveMarker.forEach((l, id) => pruefe(l.linie, betreiberVon(id), antriebe.get(id), l.marker));
   const text = `${sichtbar} von ${gesamt}`;
-  if (filterAnzahl.textContent !== text) {
-    filterAnzahl.textContent = text;
+  if (filterTaste.dataset.anzahl !== text) {
+    filterTaste.dataset.anzahl = text;
+    filterAnzahl.firstElementChild.textContent = sichtbar;   // schraeger Bruch; vorgelesen wird die Beschriftung der Taste
+    filterAnzahl.lastElementChild.textContent = gesamt;
     filterTaste.setAttribute('aria-label', `Busse filtern, ${text} werden angezeigt`);
   }
   for (const l of CONFIG.nichtImFilter) linien.delete(l);
