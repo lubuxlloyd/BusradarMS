@@ -16,7 +16,6 @@ const CONFIG = {
   liveGleiten: 10,         // Sekunden, in denen der rote Punkt zur neuen Position wandert
   verspaetungAb: 100,      // Meter Abstand, ab denen das Popup die Verspätung zeigt
   nichtImFilter: ['7'],    // Linien, die der Filter nicht anbietet
-  konfettiOrt: [7.6184, 51.9420], konfettiUmkreis: 100,   // Laenge, Breite; Meter: Tipp auf den eigenen Punkt laesst hier Konfetti regnen
   naheUmkreis: 100,         // Meter um die eigene Position, in denen das Popup allen die Fahrzeugdetails zeigt
   umschaltDauer: 800,      // Millisekunden Bewegung beim Wechsel Fahrplan/Live/GPS
   abweichungAb: 100,       // Meter Abstand, ab denen roter Punkt und Linie erscheinen
@@ -77,7 +76,7 @@ addEventListener('resize', passeTitelAn);
 aktualisiereTitelzeile();
 setInterval(aktualisiereTitelzeile, 1000);
 
-// Insider: Wer das Konfetti gefunden hat, bekommt einen Cookie mit dem Zeitpunkt (Millisekunden) und den Stern in der Titelzeile.
+// Insider: Wer in der Fahrtenliste des aktuellen Tages auf die letzte Fahrt tippt, bekommt einen Cookie mit dem Zeitpunkt (Millisekunden) und den Stern in der Titelzeile.
 // Nur Insider sehen die Fahrzeugliste sowie Wagennummern und Fahrzeug-IDs in den Popups;
 // diese Angaben im Popup erscheinen ausserdem allen, die geortet sind und den Bus in der Naehe haben (naheUmkreis)
 const INSIDER_COOKIE = 'busradar_insider';
@@ -1329,6 +1328,7 @@ async function zeigeTag(datum) {
     for (const text of [zeitFormat.format(z.ab), zeitFormat.format(z.an), z.linie, z.ziel]) z.tr.insertCell().textContent = text;
     return z.tr;
   }));
+  listeZeilen.at(-1)?.tr.addEventListener('click', () => { if (datum === betriebstag(0).datum) werdeInsider(); });
   const { text, art } = beschreibeTag(datum, listeZeilen.map((z) => z.linie));
   document.getElementById('liste-titel').textContent = `Fahrten am ${text}`;
   listeZeilen.art = art;
@@ -1351,6 +1351,13 @@ function faerbeListe() {
   }
   document.getElementById('liste-stand').textContent = !n ? 'Für diesen Tag liegen keine Fahrplandaten vor'
     : (listeZeilen.art ? listeZeilen.art + ' · ' : '') + `${n} Fahrten` + (vorbei === n ? ', alle vorbei' : vorbei ? `, davon ${vorbei} vorbei` : '');
+}
+function werdeInsider() {
+  if (insider) return;
+  merkeInsider(Date.now());
+  zeichneLive();   // Nummern sofort zeigen
+  wendeFilterAn();
+  document.getElementById('liste-stand').textContent = 'Du bist jetzt Insider';   // bis zur naechsten Auffrischung der Liste
 }
 function oeffneListe() {
   if (tagesliste.open) return;
@@ -1792,12 +1799,9 @@ function beobachteStandort() {
       standortKreis = new maplibregl.Marker({ element: kreis, anchor: 'center' }).setLngLat(standortOrt).addTo(karte);
       const el = document.createElement('div');
       el.className = 'eigener-punkt';
-      el.addEventListener('click', (e) => { e.stopPropagation(); lassKonfettiRegnen(); });
       standortMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(standortOrt).addTo(karte);
     } else { standortMarker.setLngLat(standortOrt); standortKreis.setLngLat(standortOrt); }
     bemisseKreis();
-    // nur dort antippbar, sonst wuerde der Punkt Busse darunter verdecken
-    standortMarker.getElement().classList.toggle('antippbar', meterZwischen(standortOrt, CONFIG.konfettiOrt) <= CONFIG.konfettiUmkreis);
     standortTaste.classList.add('an');
     standortTaste.setAttribute('aria-pressed', 'true');
     if (standortZentrieren) zentriereStandort();
@@ -1810,46 +1814,6 @@ function beobachteStandort() {
       zeigeKurz(verweigert ? 'Standort nicht freigegeben. Bitte in den Einstellungen des Browsers erlauben.' : 'Eigene Position konnte nicht ermittelt werden');
     }
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
-}
-let konfettiLaeuft = false;
-function lassKonfettiRegnen() {
-  if (konfettiLaeuft) return;
-  merkeInsider(Date.now());
-  zeichneLive();   // Nummern sofort zeigen
-  wendeFilterAn();
-  konfettiLaeuft = true;
-  const flaeche = document.createElement('canvas'), stift = flaeche.getContext('2d');
-  const breite = innerWidth, hoehe = innerHeight, dichte = Math.min(2, devicePixelRatio || 1), dauer = 3500;
-  flaeche.className = 'konfetti';
-  flaeche.width = breite * dichte;
-  flaeche.height = hoehe * dichte;
-  stift.scale(dichte, dichte);
-  document.body.append(flaeche);
-  const zufall = (a, b) => a + Math.random() * (b - a), farben = ['#1a7f37', '#1a73e8', '#f59300', '#d91e18', '#f7c600', '#8e44ad'];
-  const schnipsel = Array.from({ length: Math.min(220, Math.round(breite / 3)) }, () => ({
-    x: zufall(0, breite), y: zufall(-hoehe * .7, -10), fall: zufall(.45, .75) * hoehe, weite: zufall(10, 35), takt: zufall(1, 3),
-    phase: zufall(0, 6.3), dreh: zufall(-6, 6), b: zufall(6, 11), h: zufall(4, 7), farbe: farben[Math.floor(zufall(0, farben.length))]
-  }));
-  let beginn = null;
-  const bild = (zeit) => {
-    beginn ??= zeit;
-    const t = (zeit - beginn) / 1000;
-    stift.clearRect(0, 0, breite, hoehe);
-    stift.globalAlpha = Math.max(0, Math.min(1, (dauer / 1000 - t) / .6));   // am Ende ausblenden
-    for (const s of schnipsel) {
-      stift.save();
-      stift.translate(s.x + Math.sin(s.phase + t * s.takt) * s.weite, s.y + t * s.fall);
-      stift.rotate(s.phase + t * s.dreh);
-      stift.scale(1, Math.cos(s.phase + t * s.dreh * 1.3));   // flattert
-      stift.fillStyle = s.farbe;
-      stift.fillRect(-s.b / 2, -s.h / 2, s.b, s.h);
-      stift.restore();
-    }
-    if (t * 1000 < dauer) { requestAnimationFrame(bild); return; }
-    flaeche.remove();
-    konfettiLaeuft = false;
-  };
-  requestAnimationFrame(bild);
 }
 function beendeStandort() {
   if (standortBeobachter !== null) navigator.geolocation.clearWatch(standortBeobachter);

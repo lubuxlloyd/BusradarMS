@@ -222,9 +222,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 }
 @keyframes pulsieren { from { transform: scale(.05); opacity: 1; } to { transform: scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .eigener-kreis::before { display: none; } }
-.eigener-punkt.antippbar { pointer-events: auto; cursor: pointer; }
-.eigener-punkt.antippbar::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }   /* größere Tippfläche */
-.konfetti { position: fixed; inset: 0; z-index: 10; width: 100%; height: 100%; pointer-events: none; }
 @media (max-width: 480px) {   /* Fußleiste füllt die Breite */
   #fussleiste { gap: 5px; }
   #filter-taste { padding: 0 9px; gap: 6px; }
