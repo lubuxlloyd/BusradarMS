@@ -2612,3 +2612,27 @@ if (karte) {
     if (neu !== tag) { tag = neu; starteFahrplan(); }
   }, 1000);
 }
+
+// TEST, voruebergehend: eigene IP-Adresse unter der Titelzeile (gehoert zu #iptest in der CSS-Datei). Sie kommt vom Dienst ipify.org, gespeichert wird nichts
+{
+  const feld = document.createElement('div'), kopf = document.getElementById('kopfleiste');
+  feld.id = 'iptest';
+  document.body.append(feld);
+  const lege = () => { const r = kopf.getBoundingClientRect(); feld.style.top = r.bottom + 8 + 'px'; feld.style.left = r.left + 'px'; };
+  const hole = async () => {
+    try {
+      const antwort = await fetch('https://api64.ipify.org/?format=json', { cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000) });
+      if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+      feld.textContent = 'IP: ' + (await antwort.json()).ip;
+    } catch (e) {
+      console.warn('IP-Adresse nicht abrufbar:', e);
+      feld.textContent = 'IP: nicht abrufbar';
+    }
+  };
+  feld.textContent = 'IP: …';
+  new ResizeObserver(lege).observe(kopf);
+  addEventListener('resize', lege);
+  addEventListener('online', hole);
+  lege();
+  hole();
+}
