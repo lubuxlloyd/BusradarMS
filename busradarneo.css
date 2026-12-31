@@ -372,9 +372,9 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 #filter #raster-e-linien button { min-height: 26px; padding: 0; border-radius: 5px; }
 #filter #raster-e-linien b { font-size: 11.5px; line-height: 1; }
 
-/* Fahrzeug aus dem Kalender: goldener Rand und pulsierender Ring, innen die Farbe der Verspätung */
+/* Fahrzeug aus dem Kalender: immer weiß mit goldenem Rand und pulsierendem Ring, unabhängig von der Verspätung */
 .bus.live.markiert {
-  border: 3px solid #f5b800; z-index: 2; animation: markiert 1.8s ease-in-out infinite alternate;
+  background: #fff; color: #1c1c1c; border: 3px solid #f5b800; z-index: 2; animation: markiert 1.8s ease-in-out infinite alternate;
 }
 .maplibregl-popup:has([data-markiert]) {   /* sein Popup: gelb mit brauner Schrift, in hell und dunkel gleich */
   --popup: rgba(255, 224, 77, .94); --flaeche: #ffe04d; --text: #3d2309; --text-leise: #5b3410; --motor: #6b5a3a; --blatt: #14662c; --rot: #b3120c;
@@ -494,10 +494,10 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 #haltestelle .mehrere .punkte { position: absolute; inset: auto 0 0; box-sizing: border-box; height: 26px; display: flex; align-items: center; justify-content: center; gap: 7px; border-top: .5px solid var(--linie); }
 #haltestelle .mehrere .seite { bottom: 26px; }
 #haltestelle .punkte i { width: 7px; height: 7px; border-radius: 4px; background: var(--text); opacity: .3; }
-#haltestelle header { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 14px 0 44px; border-bottom: 1px solid var(--linie); }
-#haltestelle h2 { min-width: 0; margin: 0; padding: 8px 0; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
-#haltestelle-zu { position: absolute; z-index: 1; top: 0; left: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); font-size: 26px; line-height: 1; cursor: pointer; }
-#haltestelle-zu:focus-visible { outline: 3px solid #4a90d9; outline-offset: -3px; }
+#haltestelle header { flex: none; display: flex; align-items: center; min-height: 56px; box-sizing: border-box; background: #ffd500; color: #00703c; padding: 0 14px 0 48px; box-shadow: 1px 0 #ffd500, -1px 0 #ffd500; }   /* wie das Haltestellenschild; der Schatten schließt die Naht beim Wischen */
+#haltestelle h2 { min-width: 0; margin: 0; padding: 8px 0; font-size: 20px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+#haltestelle-zu { position: absolute; z-index: 1; top: 0; left: 0; width: 48px; height: 56px; padding: 0; border: 0; background: #ffd500; color: #00703c; font-size: 26px; line-height: 1; cursor: pointer; }
+#haltestelle-zu:focus-visible { outline: 3px solid #1a5fb4; outline-offset: -3px; }
 #haltestelle .inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 @media (orientation: landscape) {
   #haltestelle { left: calc(100% / 3); top: calc(env(safe-area-inset-top) + 20px); }   /* etwas tiefer als die Titelzeile, die es teilweise überdeckt */
