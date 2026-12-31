@@ -20,7 +20,7 @@
 </script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <!-- Gestaltung und Programm liegen in eigenen Dateien; ?v= bei jeder Änderung der jeweiligen Datei mit ändern, damit kein Browser die alte Fassung benutzt -->
-<link rel="stylesheet" href="busradarneo.css?v=78404f1f6e">
+<link rel="stylesheet" href="busradarneo.css?v=9c982e3702">
 </head>
 <body>
 <div id="karte" aria-label="Karte von Münster"></div>
@@ -118,7 +118,7 @@
   </form>
 </dialog>
 <section id="haltestelle" role="dialog" tabindex="-1" hidden>
-  <button type="button" id="haltestelle-zu" aria-label="Schließen">×</button>
+  <button type="button" id="haltestelle-zu" aria-label="Schließen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11"/></svg></button>
   <div id="haltestelle-seiten"></div>
 </section>
 <dialog id="termin" aria-labelledby="termin-titel">
@@ -156,6 +156,6 @@
 <div id="meldung" role="alert" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="busradarneo.js?v=a451f0887c" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
+<script src="busradarneo.js?v=fef123b8a1" onerror="const m = document.getElementById('meldung'); m.textContent = 'busradarneo.js konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; m.hidden = false;"></script>
 </body>
 </html>

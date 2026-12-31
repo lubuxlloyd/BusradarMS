@@ -496,7 +496,8 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 #haltestelle .punkte i { width: 7px; height: 7px; border-radius: 4px; background: var(--text); opacity: .3; }
 #haltestelle header { flex: none; display: flex; align-items: center; min-height: 56px; box-sizing: border-box; background: #ffd500; color: #00703c; padding: 0 14px 0 48px; box-shadow: 1px 0 #ffd500, -1px 0 #ffd500; }   /* wie das Haltestellenschild; der Schatten schließt die Naht beim Wischen */
 #haltestelle h2 { min-width: 0; margin: 0; padding: 8px 0; font-size: 20px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
-#haltestelle-zu { position: absolute; z-index: 1; top: 0; left: 0; width: 48px; height: 56px; padding: 0; border: 0; background: #ffd500; color: #00703c; font-size: 26px; line-height: 1; cursor: pointer; }
+#haltestelle-zu { position: absolute; z-index: 1; top: 0; left: 0; width: 48px; height: 56px; padding: 0; display: grid; place-items: center; border: 0; background: #ffd500; cursor: pointer; }
+#haltestelle-zu svg { width: 16px; height: 16px; fill: none; stroke: #00703c; stroke-width: 2.6; stroke-linecap: round; }
 #haltestelle-zu:focus-visible { outline: 3px solid #1a5fb4; outline-offset: -3px; }
 #haltestelle .inhalt { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 @media (orientation: landscape) {

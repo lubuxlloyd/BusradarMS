@@ -2352,12 +2352,15 @@ function zeichneSeiten() {
   }
   zeichneMarken();
 }
+const haltestelleZu = document.getElementById('haltestelle-zu');
+const richteSchliessenAus = () => { haltestelleZu.style.height = gewaehlteSeite.el.firstChild.offsetHeight + 'px'; };   // mittig zum Namen, auch wenn er zwei Zeilen braucht
 function waehleSeite(seite) {
   if (seite === gewaehlteSeite) return;
   gewaehlteSeite = seite;
   gewaehlteHaltestelle = seite.ort;
   for (const s of seiten) { s.el.classList.toggle('aktiv', s === seite); s.el.inert = s !== seite; }
   haltestellenTafel.setAttribute('aria-label', seite.name);
+  if (!haltestellenTafel.hidden) richteSchliessenAus();
   starteAbfahrten();
 }
 function schiebeSeiten(neu) {   // folgt dem Finger
@@ -2531,6 +2534,8 @@ function oeffneHaltestelle(f) {
   zeichneSeiten();
   lasseWachsen();
   haltestellenTafel.hidden = false;
+  richteSchliessenAus();
+  if (!wenigerBewegung.matches) haltestelleZu.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 350, duration: 350, easing: 'ease-in-out', fill: 'backwards' });   // erst wenn das Popup fast oben ist
   bewegeTafel(true, () => document.body.classList.add('haltestelle-offen'));
   haltestellenTafel.focus({ preventScroll: true });
   blendeHaltestellen(0);
@@ -2556,7 +2561,7 @@ function schliesseHaltestelle(moduswechsel = false) {
     karte.easeTo({ ...ansichtDavor, duration: 1000, easing: easeInOut });
   }
 }
-document.getElementById('haltestelle-zu').addEventListener('click', () => schliesseHaltestelle());
+haltestelleZu.addEventListener('click', () => schliesseHaltestelle());
 haltestellenTafel.addEventListener('keydown', (e) => {
   const schritt = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (schritt && seiten.length > 1 && gewaehlteHaltestelle) { e.preventDefault(); wechsleSeite(seiteNeben(gewaehlteSeite, schritt), schritt); }
@@ -2593,7 +2598,7 @@ if (karte) {
     const f = haltestelleBei(e.point);
     if (f) oeffneHaltestelle(f);
   });
-  karte.on('resize', () => { if (gewaehlteHaltestelle) zentriereHaltestelle(300); });   // auch beim Drehen des Geraets
+  karte.on('resize', () => { if (gewaehlteHaltestelle) { richteSchliessenAus(); zentriereHaltestelle(300); } });   // auch beim Drehen des Geraets
   karte.on('mousemove', (e) => { if (haltestellenModus) karte.getCanvas().style.cursor = haltestelleBei(e.point) ? 'pointer' : ''; });
 }
 
