@@ -1753,7 +1753,6 @@ const ansichtTasten = [...document.querySelectorAll('#ansicht button')];
 function waehleAnsicht(neu) {
   if (neu === ansicht) return;
   ansicht = neu;
-  for (const [id, l] of liveMarker) { const m = live.fahrzeuge.get(id); if (m) faerbeNachVerspaetung(l, m); }
   for (const t of ansichtTasten) {
     t.setAttribute('aria-checked', t.dataset.ansicht === neu);
     t.tabIndex = t.dataset.ansicht === neu ? 0 : -1;
@@ -1771,6 +1770,7 @@ function waehleAnsicht(neu) {
     if (t < 1) umschaltBild = requestAnimationFrame(bild);
   };
   umschaltAnteil = 0;
+  zeichneLive();   // Farben und Popups gehoeren zur Ansicht
   umschaltBild = requestAnimationFrame(bild);
 }
 ansichtTasten.forEach((taste, i) => {
@@ -1993,7 +1993,7 @@ function zeichneLive() {
     const nahe = !!standortOrt && meterZwischen(standortOrt, l.live) <= CONFIG.naheUmkreis;   // gemeldete Position des Busses
     const zeilen = insider || nahe ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`, ...(wagenDetails.get(id) || [])] : [];
     const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), foto = insider || nahe ? wagenFotos.get(id) || '' : '';
-    const naechste = haltNamen.get(m.naechste) || '';
+    const naechste = ansicht === 'fahrplan' ? '' : haltNamen.get(m.naechste) || '';   // beschreibt den tatsaechlichen Stand
     const stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, foto, naechste]);
     if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, foto, naechste); }
   }
