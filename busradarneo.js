@@ -1745,6 +1745,7 @@ const ansichtTasten = [...document.querySelectorAll('#ansicht button')];
 function waehleAnsicht(neu) {
   if (neu === ansicht) return;
   ansicht = neu;
+  for (const [id, l] of liveMarker) { const m = live.fahrzeuge.get(id); if (m) faerbeNachVerspaetung(l, m); }
   for (const t of ansichtTasten) {
     t.setAttribute('aria-checked', t.dataset.ansicht === neu);
     t.tabIndex = t.dataset.ansicht === neu ? 0 : -1;
@@ -1928,6 +1929,13 @@ document.getElementById('termin-hinzu').addEventListener('click', (e) => {
   setTimeout(() => terminMaske.close());
 });
 
+// Farbe nach der Verspaetung, die CSS-Datei blendet zwischen den Farben ueber. Ohne Angabe und in der Ansicht Fahrplan gruen
+function faerbeNachVerspaetung(l, m) {
+  const stufe = ansicht === 'fahrplan' ? 0 : CONFIG.verspaetungsStufen.filter((grenze) => m.delay > grenze).length;
+  if (l.el.dataset.verspaetung !== String(stufe)) l.el.dataset.verspaetung = stufe;
+  const name = `Linie ${m.linie} nach ${m.ziel}` + (stufe ? `, ${Math.round(m.delay / 60)} min Verspätung` : '');
+  if (l.name !== name) { l.name = name; l.el.setAttribute('aria-label', name); }
+}
 function zeichneLive() {
   if (!karte) return;
   if (verzeichnisVon !== plan.fahrten) ordneZu();
@@ -1958,11 +1966,7 @@ function zeichneLive() {
       l.el.classList.toggle('lang', m.linie.length > 2);
       // Die Schnittstelle liefert derzeit einen Code statt der aufgedruckten Wagennummer
     }
-    // Farbe nach der Verspaetung, die CSS-Datei blendet zwischen den Farben ueber. Ohne Angabe gruen
-    const stufe = CONFIG.verspaetungsStufen.filter((grenze) => m.delay > grenze).length;
-    if (l.el.dataset.verspaetung !== String(stufe)) l.el.dataset.verspaetung = stufe;
-    const name = `Linie ${m.linie} nach ${m.ziel}` + (stufe ? `, ${Math.round(m.delay / 60)} min Verspätung` : '');
-    if (l.name !== name) { l.name = name; l.el.setAttribute('aria-label', name); }
+    faerbeNachVerspaetung(l, m);
     const mein = markiert.has(id) || (!!wagen && markiert.has(wagen));
     l.el.classList.toggle('markiert', mein);
     l.info.toggleAttribute('data-markiert', mein);   // faerbt das ganze Popup
