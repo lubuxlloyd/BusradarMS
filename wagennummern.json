@@ -108,5 +108,6 @@
   "UQHDFIQ": { "nummer": "6344", "betreiber": "Weilke", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen", "hersteller": "Mercedes", "modell": "Citaro", "kennzeichen": "", "baujahr": "", "foto": "" },
   "IU2QTPI": { "nummer": "2365", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2365", "baujahr": "2023", "foto": "" },
   "OCOIJ6Q": { "nummer": "5575", "betreiber": "Schäpers", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "MAN", "modell": "Lion's City", "kennzeichen": "MS-WS-575", "baujahr": "", "foto": "" },
-  "43QLSZA": { "nummer": "5479", "betreiber": "Erfmann", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-GE-879", "baujahr": "2026", "foto": "" }
+  "43QLSZA": { "nummer": "5479", "betreiber": "Erfmann", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-GE-879", "baujahr": "2026", "foto": "" },
+  "ZWNPREY": { "nummer": "5589", "betreiber": "Schäpers", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "MAN", "modell": "Lion's City", "kennzeichen": "MS-WS-589", "baujahr": "", "foto": "" }
 }
