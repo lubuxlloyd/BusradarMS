@@ -101,5 +101,6 @@
   "XY22G5Q": { "nummer": "2648", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2648", "baujahr": "2026", "foto": "" },
   "FI2GA2Q": { "nummer": "2180", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "VDL", "modell": "Citea", "kennzeichen": "MS-ST-2180", "baujahr": "2021", "foto": "" },
   "BJETM6Y": { "nummer": "2359", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2359", "baujahr": "2023", "foto": "" },
-  "XYOASZA": { "nummer": "5704", "betreiber": "Rohlmann", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "Citaro C2", "kennzeichen": "", "baujahr": "", "foto": "" }
+  "XYOASZA": { "nummer": "5704", "betreiber": "Rohlmann", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "Citaro C2", "kennzeichen": "", "baujahr": "", "foto": "" },
+  "HFUAM6Y": { "nummer": "2367", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2367", "baujahr": "2023", "foto": "" }
 }
