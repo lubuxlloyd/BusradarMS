@@ -81,37 +81,44 @@ addEventListener('resize', passeTitelAn);
 aktualisiereTitelzeile();
 setInterval(aktualisiereTitelzeile, 1000);
 
-// Insider: Wer in der Fahrtenliste des aktuellen Tages auf die letzte Fahrt tippt, bekommt einen Cookie mit dem Zeitpunkt (Millisekunden) und den Stern in der Titelzeile.
+// Insider ist, wer die Seite ueber den Internetanschluss mit der hinterlegten IPv4-Adresse aufruft; dann steht der Stern in der Titelzeile.
 // Nur Insider sehen die Fahrzeugliste sowie Wagennummern und Fahrzeug-IDs in den Popups;
-// diese Angaben im Popup erscheinen ausserdem allen, die geortet sind und den Bus in der Naehe haben (naheUmkreis)
-const INSIDER_COOKIE = 'busradar_insider';
-let insider = false;
-function insiderSeit() {
-  const wert = document.cookie.split('; ').find((c) => c.startsWith(INSIDER_COOKIE + '='))?.slice(INSIDER_COOKIE.length + 1);
-  return /^\d+$/.test(wert || '') ? +wert : 0;
+// diese Angaben im Popup erscheinen ausserdem allen, die geortet sind und den Bus in der Naehe haben (naheUmkreis).
+// Die eigene Adresse nennt der Dienst ipify.org. Hier steht nur ihr Pruefwert, damit sie nicht offen im Quelltext zu lesen ist (PBKDF2,
+// SHA-256, INSIDER_SALZ, 200000 Runden). Aendert der Anbieter die Adresse, muss der Pruefwert neu berechnet werden
+const INSIDER_ANSCHLUSS = 'ad32a3338e0080add3d91d9a27560bf856aaf0b806b07df54c68f37debb34088', INSIDER_SALZ = 'Busradar Muenster';
+let insider = false, insiderGeprueft = -Infinity;
+function setzeInsider(an) {
+  insider = an;
+  document.getElementById('insider-stern').toggleAttribute('hidden', !an);
+  document.getElementById('tab-fahrzeuge').hidden = !an;
 }
-function setzeInsiderCookie(wert, dauer) {
-  document.cookie = `${INSIDER_COOKIE}=${wert}; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=${dauer}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
-  zeigeInsider();
+async function pruefeWert(text) {
+  const bytes = new TextEncoder(), schluessel = await crypto.subtle.importKey('raw', bytes.encode(text), 'PBKDF2', false, ['deriveBits']);
+  const wert = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes.encode(INSIDER_SALZ), iterations: 200000 }, schluessel, 256);
+  return [...new Uint8Array(wert)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-const merkeInsider = (zeit) => setzeInsiderCookie(zeit, 400 * 24 * 3600);
-// Tipp auf den Stern: Cookie loeschen, Nummern und Fahrzeugliste verschwinden sofort
-const insiderStern = document.getElementById('insider-stern');
-insiderStern.addEventListener('pointerdown', (e) => e.stopPropagation());   // kein langer Druck auf die Titelzeile
-insiderStern.addEventListener('click', (e) => {
-  e.stopPropagation();   // zaehlt nicht als Tipp auf die Titelzeile
-  setzeInsiderCookie('', 0);
-  if (document.getElementById('tab-fahrzeuge').getAttribute('aria-selected') === 'true') waehleTab(document.getElementById('tab-linien'));
-  zeichneLive();
-  wendeFilterAn();
-  zeigeKurz('Insider-Status beendet');
-});
-function zeigeInsider() {
-  insider = insiderSeit() > 0;
-  document.getElementById('insider-stern').toggleAttribute('hidden', !insider);
-  document.getElementById('tab-fahrzeuge').hidden = !insider;
+async function pruefeInsider() {   // beim Start, bei neuer Verbindung und bei der Rueckkehr zur Seite
+  if (performance.now() - insiderGeprueft < 30000) return;
+  const vorher = insiderGeprueft;
+  insiderGeprueft = performance.now();
+  try {
+    const antwort = await fetch('https://api.ipify.org/?format=json', { cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000) });
+    if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+    const an = await pruefeWert((await antwort.json()).ip) === INSIDER_ANSCHLUSS;
+    if (an === insider) return;
+    setzeInsider(an);
+    if (!an && document.getElementById('tab-fahrzeuge').getAttribute('aria-selected') === 'true') waehleTab(document.getElementById('tab-linien'));
+    zeichneLive();   // Nummern sofort zeigen oder ausblenden
+    wendeFilterAn();
+    if (gewaehlteHaltestelle) seiten.forEach(zeichneAbfahrten);
+  } catch (e) {
+    insiderGeprueft = vorher;   // beim naechsten Anlass noch einmal; bis dahin bleibt der Stand
+    console.warn('Internetanschluss nicht feststellbar:', e);
+  }
 }
-if (insiderSeit()) merkeInsider(insiderSeit());   // Ablaufdatum bei jedem Start verlaengern, der Zeitpunkt bleibt
+document.cookie = `busradar_insider=; path=${location.pathname.replace(/[^/]*$/, '')}; max-age=0`;   // frueher haengte der Status an diesem Cookie
+setzeInsider(false);
 
 // Vollbild-Taste, nur unter Android und ChromeOS (iOS kann Webseiten nicht ins Vollbild schalten)
 if (/Android|CrOS/.test(navigator.userAgent) && document.fullscreenEnabled) {
@@ -1334,7 +1341,6 @@ async function zeigeTag(datum) {
     for (const text of [zeitFormat.format(z.ab), zeitFormat.format(z.an), z.linie, z.ziel]) z.tr.insertCell().textContent = text;
     return z.tr;
   }));
-  listeZeilen.at(-1)?.tr.addEventListener('click', () => { if (datum === betriebstag(0).datum) werdeInsider(); });
   const { text, art } = beschreibeTag(datum, listeZeilen.map((z) => z.linie));
   document.getElementById('liste-titel').textContent = `Fahrten am ${text}`;
   listeZeilen.art = art;
@@ -1357,13 +1363,6 @@ function faerbeListe() {
   }
   document.getElementById('liste-stand').textContent = !n ? 'Für diesen Tag liegen keine Fahrplandaten vor'
     : (listeZeilen.art ? listeZeilen.art + ' · ' : '') + `${n} Fahrten` + (vorbei === n ? ', alle vorbei' : vorbei ? `, davon ${vorbei} vorbei` : '');
-}
-function werdeInsider() {
-  if (insider) return;
-  merkeInsider(Date.now());
-  zeichneLive();   // Nummern sofort zeigen
-  wendeFilterAn();
-  document.getElementById('liste-stand').textContent = 'Du bist jetzt Insider';   // bis zur naechsten Auffrischung der Liste
 }
 function oeffneListe() {
   if (tagesliste.open) return;
@@ -2613,26 +2612,6 @@ if (karte) {
   }, 1000);
 }
 
-// TEST, voruebergehend: eigene IP-Adresse unter der Titelzeile (gehoert zu #iptest in der CSS-Datei). Sie kommt vom Dienst ipify.org, gespeichert wird nichts
-{
-  const feld = document.createElement('div'), kopf = document.getElementById('kopfleiste');
-  feld.id = 'iptest';
-  document.body.append(feld);
-  const lege = () => { const r = kopf.getBoundingClientRect(); feld.style.top = r.bottom + 8 + 'px'; feld.style.left = r.left + 'px'; };
-  const hole = async () => {
-    try {
-      const antwort = await fetch('https://api64.ipify.org/?format=json', { cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000) });
-      if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
-      feld.textContent = 'IP: ' + (await antwort.json()).ip;
-    } catch (e) {
-      console.warn('IP-Adresse nicht abrufbar:', e);
-      feld.textContent = 'IP: nicht abrufbar';
-    }
-  };
-  feld.textContent = 'IP: …';
-  new ResizeObserver(lege).observe(kopf);
-  addEventListener('resize', lege);
-  addEventListener('online', hole);
-  lege();
-  hole();
-}
+pruefeInsider();
+addEventListener('online', () => { insiderGeprueft = -Infinity; pruefeInsider(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pruefeInsider(); });
