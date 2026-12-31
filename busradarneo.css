@@ -139,6 +139,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--popup); }
 .info { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }   /* Ziel, Bus-Symbol */
 .info strong { font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* einzeilig, das Popup wird so breit wie nötig */
+.info .naechste { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 4px; font-size: 14px; }
+.naechste svg { flex: none; width: 32px; height: 16px; }
+.naechste b { min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.naechste .pfeil { fill: none; stroke: var(--blatt); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: zeigt 1.4s ease-in-out infinite; }
+@keyframes zeigt { 0% { transform: translateX(-2px); opacity: 0; } 35% { opacity: 1; } 70% { transform: translateX(3px); opacity: 1; } 100% { transform: translateX(3px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .naechste .pfeil { animation: none; } }
 .info span { grid-column: 1 / -1; white-space: nowrap; margin-top: 3px; font-size: 13px; color: var(--text-leise); }
 .info span ~ span { white-space: normal; overflow-wrap: anywhere; }   /* Modell, Kennzeichen, Baujahr */
 .mit-kamera { position: relative; display: block; padding: 10px 8px; }   /* Tippfläche größer als das Symbol */

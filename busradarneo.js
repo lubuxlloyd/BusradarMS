@@ -749,11 +749,19 @@ addEventListener('message', (e) => {
   } catch { /* andere Nachricht */ }
 });
 
-// Ziel, rechts oben das Bus-Symbol; darunter die Zeilen
-function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, foto = '') {
+// Ziel, rechts oben das Bus-Symbol; darunter die naechste Haltestelle und die Zeilen
+const NAECHSTE_SYMBOL = '<svg viewBox="0 0 32 16" role="img" aria-label="Nächste Haltestelle"><path class="pfeil" d="M1.5 8h9M7 4l4 4-4 4"/><circle cx="24" cy="8" r="7.2" fill="#ffd500" stroke="#00703c" stroke-width="1.6"/><path d="M20.8 4h1.9v3h2.6V4h1.9v8h-1.9V8.8h-2.6V12h-1.9z" fill="#00703c"/></svg>';
+function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, foto = '', naechste = '') {
   info.className = 'info';
   info.innerHTML = '<strong></strong>' + (foto ? '' : busSymbol(antrieb, gelenkbus));
   info.querySelector('strong').textContent = ziel;
+  if (naechste) {
+    const zeile = document.createElement('div');
+    zeile.className = 'naechste';
+    zeile.innerHTML = NAECHSTE_SYMBOL + '<b></b>';
+    zeile.lastChild.textContent = naechste;
+    info.append(zeile);
+  }
   info.append(...zeilen.map((text) => {
     const zeile = document.createElement('span');
     zeile.textContent = text;
@@ -1160,7 +1168,7 @@ function uebernimmLive(features) {
       id: String(p.fahrzeugid), linie: String(p.linientext || p.linienid || '?'), ziel: p.richtungstext || 'unbekannt',
       ort: [+ort[0], +ort[1]], zeit: +p.visfahrplanlagezst,
       delay: p.delay == null || p.delay === '' ? NaN : +p.delay,   // Sekunden, negativ = zu frueh
-      start: +p.abfahrtstart, ende: +p.ankunftziel
+      start: +p.abfahrtstart, ende: +p.ankunftziel, naechste: String(p.nachhst || '')   // Kuerzel der naechsten Haltestelle, z. B. LUD_A
     });
   }
   werteLiveAus();
@@ -1929,6 +1937,7 @@ document.getElementById('termin-hinzu').addEventListener('click', (e) => {
   setTimeout(() => terminMaske.close());
 });
 
+const haltNamen = new Map();   // Kuerzel -> Name ohne Steig, gefuellt von ladeHaltestellen
 // Farbe nach der Verspaetung, die CSS-Datei blendet zwischen den Farben ueber. Ohne Angabe und in der Ansicht Fahrplan gruen
 function faerbeNachVerspaetung(l, m) {
   const stufe = ansicht === 'fahrplan' ? 0 : CONFIG.verspaetungsStufen.filter((grenze) => m.delay > grenze).length;
@@ -1951,7 +1960,7 @@ function zeichneLive() {
       el.className = 'bus live';
       const info = document.createElement('div');
       const popup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, offset: 18, maxWidth: 'calc(100vw - 20px)' }).setDOMContent(info);
-      popup.on('open', () => { ausgewaehlt = id; zeichneAuswahl(); folgeBus(l.marker); });
+      popup.on('open', () => { if (!haltNamen.size) ladeHaltestellen(); ausgewaehlt = id; zeichneAuswahl(); folgeBus(l.marker); });
       popup.on('close', () => { if (ausgewaehlt === id) { ausgewaehlt = null; zeichneAuswahl(); } });
       l = { el, info, von: m.ort, nach: m.ort, ab: jetzt };
       l.marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(m.ort).setPopup(popup).addTo(karte);
@@ -1984,8 +1993,9 @@ function zeichneLive() {
     const nahe = !!standortOrt && meterZwischen(standortOrt, l.live) <= CONFIG.naheUmkreis;   // gemeldete Position des Busses
     const zeilen = insider || nahe ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`, ...(wagenDetails.get(id) || [])] : [];
     const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), foto = insider || nahe ? wagenFotos.get(id) || '' : '';
-    const stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, foto]);
-    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, foto); }
+    const naechste = haltNamen.get(m.naechste) || '';
+    const stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, foto, naechste]);
+    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, foto, naechste); }
   }
   zeichneAuswahl();
 }
@@ -2261,6 +2271,8 @@ function ladeHaltestellen() {   // liefert true, sobald die Haltestellen da sind
       if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
       const daten = await antwort.json();
       if (!Array.isArray(daten.features) || !daten.features.length) throw new Error('Unerwartetes Format');
+      for (const { properties: p } of daten.features) if (p?.kbez && p.lbez) haltNamen.set(p.kbez, p.lbez.replace(/ [A-Z]\d?$/, ''));
+      zeichneLive();   // naechste Haltestelle in den Popups
       haltestellen = {
         type: 'FeatureCollection', features: daten.features.filter((f) => f.geometry?.type === 'Point' && f.properties?.lbez && (!stadtbus || stadtbus.has(String(f.properties.nr))))
           .map((f) => ({ type: 'Feature', geometry: f.geometry, properties: { ...f.properties, ring: 0 } }))
