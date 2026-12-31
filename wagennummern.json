@@ -110,5 +110,6 @@
   "OCOIJ6Q": { "nummer": "5575", "betreiber": "Schäpers", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "MAN", "modell": "Lion's City", "kennzeichen": "MS-WS-575", "baujahr": "", "foto": "" },
   "43QLSZA": { "nummer": "5479", "betreiber": "Erfmann", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-GE-879", "baujahr": "2026", "foto": "" },
   "ZWNPREY": { "nummer": "5589", "betreiber": "Schäpers", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "MAN", "modell": "Lion's City", "kennzeichen": "MS-WS-589", "baujahr": "", "foto": "" },
-  "E7WDHTI": { "nummer": "5321", "betreiber": "Theos Reisen", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "Citaro C2", "kennzeichen": "", "baujahr": "", "foto": "" }
+  "E7WDHTI": { "nummer": "5321", "betreiber": "Theos Reisen", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "Citaro C2", "kennzeichen": "", "baujahr": "", "foto": "" },
+  "S4B37CY": { "nummer": "6339", "betreiber": "Weilke", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "Citaro C2", "kennzeichen": "ST-CW-1049", "baujahr": "", "foto": "" }
 }
