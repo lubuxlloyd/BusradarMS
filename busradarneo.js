@@ -1991,7 +1991,7 @@ function zeichneLive() {
     l.abstand = l.soll ? meterZwischen(l.soll, l.live) : 0;
     setzeMarker(l);
     const nahe = !!standortOrt && meterZwischen(standortOrt, l.live) <= CONFIG.naheUmkreis;   // gemeldete Position des Busses
-    const zeilen = insider || nahe ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`, ...(wagenDetails.get(id) || [])] : [];
+    const zeilen = insider || nahe ? [(wagen ? `Wagen ${wagen}` : `ID: ${id}`) + (wagenBetreiber.has(id) ? ` (${wagenBetreiber.get(id)})` : ''), ...(wagenDetails.get(id) || [])] : [];
     const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), foto = insider || nahe ? wagenFotos.get(id) || '' : '';
     const naechste = ansicht === 'fahrplan' ? '' : haltNamen.get(m.naechste) || '';   // beschreibt den tatsaechlichen Stand
     const stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, foto, naechste]);
