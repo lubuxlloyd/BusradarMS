@@ -103,5 +103,6 @@
   "BJETM6Y": { "nummer": "2359", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2359", "baujahr": "2023", "foto": "" },
   "XYOASZA": { "nummer": "5704", "betreiber": "Rohlmann", "antrieb": "Diesel", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "Citaro C2", "kennzeichen": "", "baujahr": "", "foto": "" },
   "HFUAM6Y": { "nummer": "2367", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2367", "baujahr": "2023", "foto": "" },
-  "R7OC7ZY": { "nummer": "2633", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Solowagen", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2633", "baujahr": "2026", "foto": "" }
+  "R7OC7ZY": { "nummer": "2633", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Solowagen", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2633", "baujahr": "2026", "foto": "" },
+  "YY2B2MY": { "nummer": "2330", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Solowagen", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2330", "baujahr": "2023", "foto": "" }
 }
