@@ -18,7 +18,7 @@ const CONFIG = {
   liveTakt: 30,            // Sekunden zwischen zwei Abfragen
   liveMaxVerspaetung: 300, // Sekunden: mehr Verspätung rechnet die Ansicht Live nicht ein
   liveGleiten: 10,         // Sekunden, in denen der rote Punkt zur neuen Position wandert
-  verspaetungAb: 100,      // Meter Abstand, ab denen das Popup die Verspätung zeigt
+  verspaetungsStufen: [60, 120, 240],   // Sekunden: bis dahin ist der Marker eines Busses gruen, gelb, orange; darueber rot
   nichtImFilter: ['7'],    // Linien, die der Filter nicht anbietet
   naheUmkreis: 100,         // Meter um die eigene Position, in denen das Popup allen die Fahrzeugdetails zeigt
   umschaltDauer: 800,      // Millisekunden Bewegung beim Wechsel Fahrplan/Live/GPS
@@ -749,11 +749,10 @@ addEventListener('message', (e) => {
   } catch { /* andere Nachricht */ }
 });
 
-// Ziel, rechts oben das Bus-Symbol; darunter links die Zeilen, rechts die Verspaetung in Minuten
-function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, spaet = 0, foto = '') {
+// Ziel, rechts oben das Bus-Symbol; darunter die Zeilen
+function fuelleInfo(info, ziel, zeilen = [], antrieb = '', gelenkbus = false, foto = '') {
   info.className = 'info';
-  info.innerHTML = '<strong></strong>' + (foto ? '' : busSymbol(antrieb, gelenkbus))
-    + (spaet ? `<span class="spaet" role="img" aria-label="${spaet} min Verspätung">+${spaet}</span>` : '');
+  info.innerHTML = '<strong></strong>' + (foto ? '' : busSymbol(antrieb, gelenkbus));
   info.querySelector('strong').textContent = ziel;
   info.append(...zeilen.map((text) => {
     const zeile = document.createElement('span');
@@ -1957,9 +1956,13 @@ function zeichneLive() {
       l.linie = m.linie; l.ziel = m.ziel; l.wagen = wagen;
       l.el.textContent = m.linie;
       l.el.classList.toggle('lang', m.linie.length > 2);
-      l.el.setAttribute('aria-label', `Linie ${m.linie} nach ${m.ziel}`);
       // Die Schnittstelle liefert derzeit einen Code statt der aufgedruckten Wagennummer
     }
+    // Farbe nach der Verspaetung, die CSS-Datei blendet zwischen den Farben ueber. Ohne Angabe gruen
+    const stufe = CONFIG.verspaetungsStufen.filter((grenze) => m.delay > grenze).length;
+    if (l.el.dataset.verspaetung !== String(stufe)) l.el.dataset.verspaetung = stufe;
+    const name = `Linie ${m.linie} nach ${m.ziel}` + (stufe ? `, ${Math.round(m.delay / 60)} min Verspätung` : '');
+    if (l.name !== name) { l.name = name; l.el.setAttribute('aria-label', name); }
     const mein = markiert.has(id) || (!!wagen && markiert.has(wagen));
     l.el.classList.toggle('markiert', mein);
     l.info.toggleAttribute('data-markiert', mein);   // faerbt das ganze Popup
@@ -1976,10 +1979,9 @@ function zeichneLive() {
     setzeMarker(l);
     const nahe = !!standortOrt && meterZwischen(standortOrt, l.live) <= CONFIG.naheUmkreis;   // gemeldete Position des Busses
     const zeilen = insider || nahe ? [wagen ? `Wagen ${wagen}` : `ID: ${id}`, ...(wagenDetails.get(id) || [])] : [];
-    const spaet = l.abstand > CONFIG.verspaetungAb && m.delay > 0 ? Math.round(m.delay / 60) : 0;   // volle Minuten, Verfruehung zaehlt nicht
     const antrieb = antriebe.get(id) || '', gelenkbus = gelenkbusse.has(id), foto = insider || nahe ? wagenFotos.get(id) || '' : '';
-    const stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, spaet, foto]);
-    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, spaet, foto); }
+    const stand = JSON.stringify([m.ziel, zeilen, antrieb, gelenkbus, foto]);
+    if (l.stand !== stand) { l.stand = stand; fuelleInfo(l.info, m.ziel, zeilen, antrieb, gelenkbus, foto); }
   }
   zeichneAuswahl();
 }

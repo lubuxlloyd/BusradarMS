@@ -114,7 +114,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 }
 
 .bus.lang { font-size: 9px; }   /* dreistellig, z. B. N80 */
-.bus.live { width: 30px; height: 30px; font-size: 14px; background: #1a7f37; z-index: 1; }
+.bus.live { width: 30px; height: 30px; font-size: 14px; background: #1a7f37; z-index: 1; transition: background-color 1.5s ease-in-out, color 1.5s ease-in-out; }
+/* Verspätung: grün, gelb, orange, rot; die Farben blenden ineinander über */
+.bus.live[data-verspaetung='1'] { background: #ffd21f; color: #1c1c1c; }
+.bus.live[data-verspaetung='2'] { background: #f58200; color: #1c1c1c; }
+.bus.live[data-verspaetung='3'] { background: #d91e18; }
 .bus.live.lang { font-size: 12px; }
 .bus::after { content: ''; position: absolute; inset: -7px; }   /* größere Tippfläche */
 .bus.weg { display: none; }   /* durch den Filter ausgeblendet */
@@ -136,9 +140,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 .info { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }   /* Ziel, Bus-Symbol */
 .info strong { font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* einzeilig, das Popup wird so breit wie nötig */
 .info span { grid-column: 1 / -1; white-space: nowrap; margin-top: 3px; font-size: 13px; color: var(--text-leise); }
-.info .spaet { grid-column: 2; grid-row: 2; justify-self: end; font-size: 14px; font-weight: 700; color: var(--rot); font-variant-numeric: tabular-nums; }
-.info .spaet + span { grid-column: 1; grid-row: 2; }
-.info span ~ span:not(.spaet + span) { white-space: normal; overflow-wrap: anywhere; }   /* Modell, Kennzeichen, Baujahr */
+.info span ~ span { white-space: normal; overflow-wrap: anywhere; }   /* Modell, Kennzeichen, Baujahr */
 .mit-kamera { position: relative; display: block; padding: 10px 8px; }   /* Tippfläche größer als das Symbol */
 .mit-kamera .bus-symbol { display: block; margin: 0; }
 .mit-kamera:active { opacity: .6; }
@@ -370,8 +372,9 @@ body:not(.haltestellen) #kartenmodus .bus-symbol, .haltestellen #kartenmodus .hs
 #filter #raster-e-linien button { min-height: 26px; padding: 0; border-radius: 5px; }
 #filter #raster-e-linien b { font-size: 11.5px; line-height: 1; }
 
-.bus.live.markiert {   /* Fahrzeug aus dem Kalender */
-  background: #ffe04d; color: #5b3410; border: 3px solid #f5b800; z-index: 2; animation: markiert 1.8s ease-in-out infinite alternate;
+/* Fahrzeug aus dem Kalender: goldener Rand und pulsierender Ring, innen die Farbe der Verspätung */
+.bus.live.markiert {
+  border: 3px solid #f5b800; z-index: 2; animation: markiert 1.8s ease-in-out infinite alternate;
 }
 .maplibregl-popup:has([data-markiert]) {   /* sein Popup: gelb mit brauner Schrift, in hell und dunkel gleich */
   --popup: rgba(255, 224, 77, .94); --flaeche: #ffe04d; --text: #3d2309; --text-leise: #5b3410; --motor: #6b5a3a; --blatt: #14662c; --rot: #b3120c;
