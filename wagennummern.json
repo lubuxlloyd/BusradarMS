@@ -115,5 +115,6 @@
   "3IK5HRI": { "nummer": "2366", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2366", "baujahr": "2023", "foto": "" },
   "6CTRSJY": { "nummer": "2355", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2355", "baujahr": "2023", "foto": "" },
   "FSNXZOA": { "nummer": "5270", "betreiber": "Bils", "antrieb": "Diesel", "fahrzeugtyp": "Solowagen", "hersteller": "MAN", "modell": "Lion's City", "kennzeichen": "", "baujahr": "", "foto": "" },
-  "HLMH4MY": { "nummer": "5506", "betreiber": "Schäpers", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-WS-5506", "baujahr": "2026", "foto": "" }
+  "HLMH4MY": { "nummer": "5506", "betreiber": "Schäpers", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-WS-5506", "baujahr": "2026", "foto": "" },
+  "OZWU5CY": { "nummer": "2447", "betreiber": "Stadtwerke", "antrieb": "Elektro", "fahrzeugtyp": "Gelenkbus", "hersteller": "Mercedes", "modell": "eCitaro", "kennzeichen": "MS-ST-2447", "baujahr": "2024", "foto": "" }
 }
