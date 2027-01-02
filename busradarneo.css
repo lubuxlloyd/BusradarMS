@@ -114,11 +114,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund)
 }
 
 .bus.lang { font-size: 9px; }   /* dreistellig, z. B. N80 */
-.bus.live { width: 30px; height: 30px; font-size: 14px; background: #1a7f37; z-index: 1; transition: background-color 1.5s ease-in-out, color 1.5s ease-in-out; }
-/* Verspätung: grün, gelb, orange, rot; die Farben blenden ineinander über */
-.bus.live[data-verspaetung='1'] { background: #ffd21f; color: #1c1c1c; }
-.bus.live[data-verspaetung='2'] { background: #f58200; color: #1c1c1c; }
-.bus.live[data-verspaetung='3'] { background: #d91e18; }
+.bus.live { width: 30px; height: 30px; font-size: 14px; background: #1a7f37; z-index: 1; transition: border-color 1.5s ease-in-out, border-width 1.5s ease-in-out; }
+/* Verspätung am Rand: weiß, gelb, orange, rot; farbig ist er breiter, damit man ihn sieht. Die Farben blenden ineinander über */
+.bus.live[data-verspaetung='1'] { border: 3.5px solid #ffd21f; }
+.bus.live[data-verspaetung='2'] { border: 3.5px solid #ff8a00; }
+.bus.live[data-verspaetung='3'] { border: 3.5px solid #e3211b; }
 .bus.live.lang { font-size: 12px; }
 .bus::after { content: ''; position: absolute; inset: -7px; }   /* größere Tippfläche */
 .bus.weg { display: none; }   /* durch den Filter ausgeblendet */

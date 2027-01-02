@@ -18,7 +18,7 @@ const CONFIG = {
   liveTakt: 30,            // Sekunden zwischen zwei Abfragen
   liveMaxVerspaetung: 300, // Sekunden: mehr Verspätung rechnet die Ansicht Live nicht ein
   liveGleiten: 10,         // Sekunden, in denen der rote Punkt zur neuen Position wandert
-  verspaetungsStufen: [60, 120, 240],   // Sekunden: bis dahin ist der Marker eines Busses gruen, gelb, orange; darueber rot
+  verspaetungsStufen: [60, 120, 240],   // Sekunden: bis dahin ist der Rand eines Busses weiss, gelb, orange; darueber rot
   nichtImFilter: ['7'],    // Linien, die der Filter nicht anbietet
   naheUmkreis: 100,         // Meter um die eigene Position, in denen das Popup allen die Fahrzeugdetails zeigt
   umschaltDauer: 800,      // Millisekunden Bewegung beim Wechsel Fahrplan/Live/GPS
@@ -1938,7 +1938,7 @@ document.getElementById('termin-hinzu').addEventListener('click', (e) => {
 });
 
 const haltNamen = new Map();   // Kuerzel -> Name ohne Steig, gefuellt von ladeHaltestellen
-// Farbe nach der Verspaetung, die CSS-Datei blendet zwischen den Farben ueber. Ohne Angabe und in der Ansicht Fahrplan gruen
+// Randfarbe nach der Verspaetung, die CSS-Datei blendet zwischen den Farben ueber. Ohne Angabe und in der Ansicht Fahrplan weiss
 function faerbeNachVerspaetung(l, m) {
   const stufe = ansicht === 'fahrplan' ? 0 : CONFIG.verspaetungsStufen.filter((grenze) => m.delay > grenze).length;
   if (l.el.dataset.verspaetung !== String(stufe)) l.el.dataset.verspaetung = stufe;
