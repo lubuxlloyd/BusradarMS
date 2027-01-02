@@ -26,6 +26,7 @@ const CONFIG = {
   liveMaxAlter: 180,       // Sekunden, danach gilt eine Position als veraltet
   planUrl: 'fahrplandaten.json',    // Fahrplandaten, liegt neben dieser Datei
   stadtbusHalteUrl: 'haltestellen.json',   // Nummern der Haltestellen, an denen laut Fahrplan Stadtbuslinien halten, liegt neben dieser Datei
+  linienUrl: 'linien.json',   // Wege und Farben der Tageslinien fuer die Haltestellenansicht, liegt neben dieser Datei
   wagenUrl: 'wagennummern.json',   // Zuordnung Fahrzeug-ID -> Wagennummer, liegt neben dieser Datei
   fahrplanMaxAlter: 24 * 3600 * 1000   // danach neu laden
 };
@@ -2054,6 +2055,7 @@ if (karte) karte.on('style.load', () => {
     id: 'auswahl', type: 'line', source: 'auswahl',
     paint: { 'line-color': dunkel.matches ? '#ff5a52' : '#d91e18', 'line-width': 3, 'line-dasharray': [2, 1.5] }
   });
+  legeLinienAn();
   legeHaltestellenAn();
   stilBereit = true;
   zeichneStufen(true);
@@ -2085,6 +2087,56 @@ function haltestellenSymbol(masstab) {   // gelber Kreis mit gruenem Rand und H,
   c.fillStyle = '#ffd500'; c.beginPath(); c.arc(10, 10, 8, 0, 2 * Math.PI); c.fill();
   c.fillStyle = '#00703c'; c.fillRect(6, 5, 2.4, 10); c.fillRect(11.6, 5, 2.4, 10); c.fillRect(7, 8.8, 6, 2.4);
   return c.getImageData(0, 0, n, n);
+}
+// Linienverlaeufe des Tagesnetzes unter den Haltestellen: je Strassenabschnitt liegen alle Linien nebeneinander, in den Farben der
+// Stadtwerke, auf einem gemeinsamen Rand. Die Strassennamen bleiben darueber lesbar
+const LINIEN_BREITE = [[10, 1.1], [13, 1.8], [15, 3], [18, 5]], LINIEN_LUECKE = .4;   // Zoomstufe, Pixel
+let linienNetz = null, linienAbruf = null;
+const linienDaten = () => linienNetz || { type: 'FeatureCollection', features: [] };
+const jeZoom = (wert) => ['interpolate', ['linear'], ['zoom'], ...LINIEN_BREITE.flatMap(([zoom, breite]) => [zoom, wert(breite)])];
+const linienDeckkraft = () => (haltestellenModus ? 1 : 0);
+function legeLinienAn() {
+  const ebenen = karte.getStyle().layers.filter((e) => e.id !== 'auswahl' && e['source-layer'] !== 'boundary');   // Grenzen liegen im dunklen Stil ueber den Strassennamen
+  const unter = ebenen[ebenen.findLastIndex((e) => e.type !== 'symbol') + 1]?.id;   // erste der obersten Beschriftungen
+  const blende = { duration: wenigerBewegung.matches ? 0 : 600, delay: 0 };
+  karte.addSource('linien', { type: 'geojson', data: linienDaten() });
+  karte.addLayer({
+    id: 'linien-rand', type: 'line', source: 'linien', filter: ['has', 'n'], layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': dunkel.matches ? '#17191c' : '#ffffff', 'line-width': jeZoom((b) => ['+', ['*', ['get', 'n'], b + LINIEN_LUECKE], 2]),
+      'line-opacity': linienDeckkraft(), 'line-opacity-transition': blende
+    }
+  }, unter);
+  karte.addLayer({
+    id: 'linien', type: 'line', source: 'linien', filter: ['has', 'versatz'], layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': ['get', 'farbe'], 'line-width': jeZoom((b) => b), 'line-offset': jeZoom((b) => ['*', ['get', 'versatz'], b + LINIEN_LUECKE]),
+      'line-opacity': linienDeckkraft(), 'line-opacity-transition': blende
+    }
+  }, unter);
+}
+function blendeLinien() {   // beim Wechsel des Modus, zusammen mit den Haltestellen
+  if (stilBereit) for (const id of ['linien-rand', 'linien']) karte.setPaintProperty(id, 'line-opacity', linienDeckkraft());
+}
+function ladeLinien() {
+  linienAbruf ??= (async () => {
+    try {
+      const antwort = await fetch(CONFIG.linienUrl, { cache: 'no-cache', signal: AbortSignal.timeout(15000) });
+      if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+      const { farben, abschnitte } = await antwort.json(), features = [];
+      for (const { linien, weg } of abschnitte) {
+        const geometry = { type: 'LineString', coordinates: weg }, n = linien.length;
+        features.push({ type: 'Feature', geometry, properties: { n } });
+        linien.forEach((linie, i) => features.push({ type: 'Feature', geometry, properties: { linie, farbe: farben[linie] || '#5f6670', versatz: i - (n - 1) / 2 } }));
+      }
+      linienNetz = { type: 'FeatureCollection', features };
+      if (stilBereit) karte.getSource('linien').setData(linienNetz);
+    } catch (e) {
+      console.warn('linien.json nicht lesbar:', e);
+      linienAbruf = null;   // beim naechsten Wechsel noch einmal
+    }
+  })();
+  return linienAbruf;
 }
 function legeHaltestellenAn() {   // nach jedem Laden des Kartenstils
   karte.addImage('haltestelle', haltestellenSymbol(4), { pixelRatio: 4 });
@@ -2290,6 +2342,8 @@ async function waehleKartenmodus(an) {
   document.body.classList.toggle('haltestellen', an);   // blendet die Bedienelemente der Busse aus
   kartenmodusTaste.setAttribute('aria-label', an ? 'Busse anzeigen' : 'Haltestellen anzeigen');
   kartenmodusTaste.title = an ? 'Busse' : 'Haltestellen';
+  if (an) ladeLinien();
+  blendeLinien();
   schliesseHaltestelle(true);
   folge = null;
   for (const m of [...marker.values(), ...[...liveMarker.values()].map((l) => l.marker)]) if (m.getPopup().isOpen()) m.togglePopup();
@@ -2601,7 +2655,7 @@ if (karte) {
     if (!wenigerBewegung.matches) gesperrt = performance.now() + WECHSEL.karte;
     waehleKartenmodus(!haltestellenModus);
   });
-  karte.on('load', () => setTimeout(ladeHaltestellen, 2000));   // schon vorab, damit der erste Wechsel fluessig ist
+  karte.on('load', () => setTimeout(() => { ladeHaltestellen(); ladeLinien(); }, 2000));   // schon vorab, damit der erste Wechsel fluessig ist
   karte.on('click', (e) => {
     if (!haltestellenModus) return;
     if (gewaehlteHaltestelle) {   // Tipp auf einen anderen Steig wechselt, auf das grosse Symbol zaehlt nicht, daneben schliesst
